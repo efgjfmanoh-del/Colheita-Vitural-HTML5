@@ -665,3 +665,7 @@ Relato físico: oito NPCs, queda aproximada de 60 para 40 FPS; não reproduzido 
 
 ### QA219 — promoção de artefato sem recompilar
 - Proprietário questionou ausência de atualização interna após aprovação do lote. Canal QA experimental: promover apenas o APK imutável do run 46198904103, SHA 04fb47cedc235c6bcd216ed93459f8c56589ff07, artefato 15284916098, digest ZIP fixado. Workflow dedicado verifica proveniência, três jobs aprovados, HEAD atual, manifesto, integridade, certificado real, versão crescente e tag apontando ao SHA original. Sem recompilar, sem modificar gate da versão oficial, sem sobrescrever QA218. Validação física/artística permanece pendente. Execução de promoção ainda não concluída.
+
+
+### QA219 — recuperação de promoção 46201023184
+- Job 141153015127: origem, três gates, digest ZIP, hash APK, manifesto, certificado e pacote registrados aprovados. Falha silenciosa após badging, antes da publicação, no bloco de seleção/execução adicional do apksigner. Causa exata não distinguível pelo log anterior; corrigir seleção não determinística e ambiente Java, usar ferramenta fixa 35.0.0 conforme job original, imprimir diagnóstico e saída real via tee com pipefail. Revalidar assinatura de fato, manter hashes e versão. Não recompilar nem reexecutar workflow de build. QA218 preservada.
