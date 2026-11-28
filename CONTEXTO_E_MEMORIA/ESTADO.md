@@ -673,3 +673,7 @@ Relato físico: oito NPCs, queda aproximada de 60 para 40 FPS; não reproduzido 
 
 ### QA219 — recuperação da publicação 46201609309
 - Assinatura real via apksigner 35.0.0 + Java17 passou; SHA do ZIP e APK, certificado, pacote 219 e manifesto aprovados. Falha HTTP404 depois de criar release draft (ID 461933852) com três assets; tag ainda inexistente, como confirmado pela API. Causa: exigência de tag anterior à publicação do draft. Corrigir etapa final exclusivamente: conferir target_commitish e os três digests/tamanhos do draft contra artefato aprovado, versão crescente, criar ref leve somente para SHA original após validação, verificar ref e HEAD, publicar por ID via PATCH, conferir release por tag. Nenhuma recompilação ou troca de APK; nenhum sobrescrita de assets, produção ou QA218. Aprovação física/artística pendente.
+
+
+### QA219 — diagnóstico do atualizador na 218
+- Relato físico: internet disponível, diálogo apresenta 'Sem conexão com o canal'. Código 218 captura qualquer Exception em check(), ocultando HTTP, TLS, limites, redirects, JSON ou validação do manifesto. Release 219 publicada e três assets uploaded confirmados pela API autenticada; conexão anônima do aparelho ainda não determinada. Probe isolado sem compilação reproduz headers, allowlist, limite de redirecionamentos, lista 20, manifesto e SHA/size do APK por HTTPS público; nenhum asset ou gate modificado. Não atribuir causa ao aparelho sem diagnóstico.

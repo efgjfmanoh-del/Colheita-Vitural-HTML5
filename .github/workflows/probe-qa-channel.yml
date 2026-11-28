@@ -1,0 +1,66 @@
+name: Colheita - Diagnostico publico do atualizador QA
+on:
+  push:
+    branches: ['qa-promotion/v219']
+    paths: ['.github/workflows/probe-qa-channel.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Reproduzir consulta anonima Android e verificar manifesto
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, urllib.error, hashlib, json, re
+          repo='efgjfmanoh-del/Colheita-Vitural-HTML5'
+          base='https://github.com/'+repo+'/releases/download/'
+          allowed={'api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect)
+          def fetch(url,limit,accept='application/json'):
+              for i in range(6):
+                  p=urllib.parse.urlsplit(url)
+                  if p.scheme!='https' or p.hostname not in allowed: raise ValueError('untrusted host: '+str(p.hostname))
+                  req=urllib.request.Request(url,headers={'User-Agent':'ColheitaVitural-QA','Accept':accept})
+                  try: response=opener.open(req,timeout=16)
+                  except urllib.error.HTTPError as e: response=e
+                  with response as r:
+                      status=r.getcode()
+                      print(p.hostname, p.path, status, 'rate remaining', r.headers.get('X-RateLimit-Remaining'),flush=True)
+                      if 300<=status<400 and r.headers.get('Location'):
+                          url=urllib.parse.urljoin(url,r.headers['Location']);continue
+                      if status!=200: raise ValueError('HTTP '+str(status))
+                      data=r.read(limit+1)
+                      if len(data)>limit: raise ValueError('response too large')
+                      return data
+              raise ValueError('too many redirects')
+          failures=[]
+          for tag in ['qa-v218','qa-v219']:
+              try:
+                  data=fetch(base+tag+'/update.json',65536)
+                  manifest=json.loads(data)
+                  assert manifest['versionCode']==int(tag[4:]) and manifest['versionName']=='0.2.'+str(int(tag[4:])-200)
+                  assert manifest['package']=='br.com.colheitavitural.html5.qa' and manifest['file']=='ColheitaVitural-QA.apk'
+                  assert manifest['certificateSha256']=='fdefa3921fb2e0010e5f4a677589a7f8f8a450738626caab4c97dc7ad25f6f21'
+                  assert re.fullmatch('[0-9a-f]{64}',manifest['sha256']) and 0<manifest['size']<=512*1024*1024
+                  print('PASS manifest',tag,manifest,flush=True)
+                  if tag=='qa-v219':
+                      assert hashlib.sha256(data).hexdigest()=='816add656cd76addd26e46ba7d186cae8af6d220882fc4dea7b78d68189d1b17'
+                      apk=fetch(base+tag+'/'+manifest['file'],manifest['size'], 'application/octet-stream')
+                      assert len(apk)==manifest['size'] and hashlib.sha256(apk).hexdigest()==manifest['sha256']
+                      print('PASS public exact APK',len(apk),flush=True)
+              except Exception as e:
+                  print('FAIL',tag,repr(e),flush=True);failures.append(tag)
+          try:
+              data=fetch('https://api.github.com/repos/'+repo+'/releases?per_page=20',2*1024*1024)
+              releases=json.loads(data)
+              tags=[r['tag_name'] for r in releases if not r['draft'] and r['prerelease'] and re.fullmatch(r'qa-v[0-9]{3,10}',r['tag_name']) and {'update.json','ColheitaVitural-QA.apk'}<={a['name'] for a in r['assets'] if a['state']=='uploaded'}]
+              assert max(map(lambda t:int(t[4:]),tags))>=219
+              print('PASS public list bytes',len(data),'latest',max(map(lambda t:int(t[4:]),tags)),flush=True)
+          except Exception as e:
+              print('FAIL API list',repr(e),flush=True);failures.append('list')
+          assert not failures,failures
+          PY
