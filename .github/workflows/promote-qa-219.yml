@@ -68,23 +68,34 @@ jobs:
           "$tools" verify --verbose --print-certs ColheitaVitural-QA.apk 2>&1 | tee verified.txt
           grep -Fx "Signer #1 certificate SHA-256 digest: $cert" verified.txt
           grep -Fx 'Verified using v2 scheme (APK Signature Scheme v2): true' verified.txt
-      - name: Promover exclusivamente para o atualizador QA
+      - name: Finalizar rascunho QA existente com tag verificada
         run: |
           set -euo pipefail
           [[ "$(gh api "repos/$GH_REPO/git/ref/heads/qa/lote-rural-219" --jq .object.sha)" == "$SOURCE_SHA" ]]
           cd qa
           tag=qa-v219
-          if gh release view "$tag" >/dev/null 2>&1; then
-            [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$SOURCE_SHA" ]]
-            mkdir existing
-            gh release download "$tag" --pattern update.json --pattern ColheitaVitural-QA.apk --pattern SHA256SUMS.txt --dir existing
-            for f in update.json ColheitaVitural-QA.apk SHA256SUMS.txt; do cmp "$f" "existing/$f"; done
+          release_id=461933852
+          gh api "repos/$GH_REPO/releases/$release_id" > release.json
+          jq -e --arg sha "$SOURCE_SHA" --arg tag "$tag" '.tag_name==$tag and .target_commitish==$sha and .prerelease==true and (.assets|length)==3' release.json
+          for f in update.json ColheitaVitural-QA.apk SHA256SUMS.txt; do
+            digest="sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+            size=$(stat -c %s "$f")
+            jq -e --arg file "$f" --arg digest "$digest" --argjson size "$size" '[.assets[]|select(.name==$file and .state=="uploaded" and .digest==$digest and .size==$size)]|length==1' release.json
+          done
+          latest=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft==false and .prerelease==true and (.tag_name|test("^qa-v[0-9]+$"))) | .tag_name | sub("^qa-v";"") | tonumber' | sort -n | tail -1)
+          [[ -z "$latest" || "$latest" -le 219 ]]
+          # GitHub drafts do not necessarily create a git tag until publication.
+          # Create the exact lightweight ref only after verifying the draft and all bytes.
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" > tag.json 2> tag.err; then
+            jq -e --arg sha "$SOURCE_SHA" '.object.type=="commit" and .object.sha==$sha' tag.json
           else
-            latest=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft==false and .prerelease==true and (.tag_name|test("^qa-v[0-9]+$"))) | .tag_name | sub("^qa-v";"") | tonumber' | sort -n | tail -1)
-            [[ -z "$latest" || "$latest" -lt 219 ]]
-            gh release create "$tag" --target "$SOURCE_SHA" --draft --prerelease --title 'Colheita Vitural QA 0.2.19' --notes 'Lote integrado experimental para teste físico. CI completa aprovada no run 46198904103. Não substitui a versão oficial. FPS, travessia física e aprovação visual pendentes.' update.json ColheitaVitural-QA.apk SHA256SUMS.txt
+            cat tag.err
+            grep -F 'HTTP 404' tag.err
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$SOURCE_SHA" > tag.json
+            jq -e --arg sha "$SOURCE_SHA" '.object.type=="commit" and .object.sha==$sha' tag.json
           fi
-          [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$SOURCE_SHA" ]]
-          gh release view "$tag" --json isPrerelease --jq '.isPrerelease' | grep -Fx true
-          gh release edit "$tag" --draft=false --prerelease
-          gh release view "$tag" --json url,isDraft,isPrerelease,assets
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha | grep -Fx "$SOURCE_SHA"
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/qa/lote-rural-219" --jq .object.sha)" == "$SOURCE_SHA" ]]
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false -F prerelease=true > published.json
+          jq -e --arg tag "$tag" '.draft==false and .prerelease==true and .tag_name==$tag and (.assets|length)==3' published.json
+          gh api "repos/$GH_REPO/releases/tags/$tag" --jq '{html_url,tag_name,draft,prerelease,assets:[.assets[]|{name,digest,state}]}'

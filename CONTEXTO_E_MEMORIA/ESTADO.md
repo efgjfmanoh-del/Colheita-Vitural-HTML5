@@ -669,3 +669,7 @@ Relato físico: oito NPCs, queda aproximada de 60 para 40 FPS; não reproduzido 
 
 ### QA219 — recuperação de promoção 46201023184
 - Job 141153015127: origem, três gates, digest ZIP, hash APK, manifesto, certificado e pacote registrados aprovados. Falha silenciosa após badging, antes da publicação, no bloco de seleção/execução adicional do apksigner. Causa exata não distinguível pelo log anterior; corrigir seleção não determinística e ambiente Java, usar ferramenta fixa 35.0.0 conforme job original, imprimir diagnóstico e saída real via tee com pipefail. Revalidar assinatura de fato, manter hashes e versão. Não recompilar nem reexecutar workflow de build. QA218 preservada.
+
+
+### QA219 — recuperação da publicação 46201609309
+- Assinatura real via apksigner 35.0.0 + Java17 passou; SHA do ZIP e APK, certificado, pacote 219 e manifesto aprovados. Falha HTTP404 depois de criar release draft (ID 461933852) com três assets; tag ainda inexistente, como confirmado pela API. Causa: exigência de tag anterior à publicação do draft. Corrigir etapa final exclusivamente: conferir target_commitish e os três digests/tamanhos do draft contra artefato aprovado, versão crescente, criar ref leve somente para SHA original após validação, verificar ref e HEAD, publicar por ID via PATCH, conferir release por tag. Nenhuma recompilação ou troca de APK; nenhum sobrescrita de assets, produção ou QA218. Aprovação física/artística pendente.
