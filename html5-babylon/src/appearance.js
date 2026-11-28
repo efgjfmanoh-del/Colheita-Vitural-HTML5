@@ -7,9 +7,11 @@ export const PALETTES=Object.freeze({
  hair:Object.freeze({original:null,curto:'#38291f',castanho:'#70462b',loiro:'#c8a45c',preto:'#232327'}),
  eyes:Object.freeze({original:null,castanho:'#563b24',verde:'#577852',azul:'#4a7294'}),
  beard:Object.freeze({original:null,curta:'#493328',barba:'#38291f'}),
- boots:Object.freeze({original:null,marrom:'#704b32',carvao:'#333436'})
+ boots:Object.freeze({original:null,marrom:'#704b32',carvao:'#333436'}),
+ glasses:Object.freeze({original:null,preto:'#262a2b',marrom:'#754d35'}),
+ scarf:Object.freeze({original:null,verde:'#54734c',vinho:'#904c52',creme:'#e0c9a1'})
 });
-export const DEFAULT_APPEARANCE=Object.freeze({skin:'original',shirt:'original',trousers:'original',hat:'original',hair:'original',eyes:'original',beard:'original',boots:'original'});
+export const DEFAULT_APPEARANCE=Object.freeze({skin:'original',shirt:'original',trousers:'original',hat:'original',hair:'original',eyes:'original',beard:'original',boots:'original',glasses:'original',scarf:'original'});
 export function validAppearance(a){
  return !!a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).every(k=>Object.hasOwn(PALETTES,k)&&Object.hasOwn(PALETTES[k],a[k]))&&['skin','shirt','trousers','hat'].every(k=>Object.hasOwn(a,k));
 }
