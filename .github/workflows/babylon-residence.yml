@@ -256,6 +256,15 @@ jobs:
             [[ "$head" == "$GITHUB_SHA" ]] || { echo 'Candidato substituído; publicação bloqueada.'; exit 1; }
           fi
           tag="qa-v$code"
+          if [[ "$GITHUB_REF" == refs/heads/qa/lote-final-025 && "$code" -ge 220 ]]; then
+            if gh api "repos/$GH_REPO/git/ref/tags/$tag" > tag-ref.json 2> tag-error.txt; then
+              jq -e --arg sha "$GITHUB_SHA" '.object.type=="commit" and .object.sha==$sha' tag-ref.json
+            else
+              grep -F 'HTTP 404' tag-error.txt
+              gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" > tag-ref.json
+              jq -e --arg sha "$GITHUB_SHA" '.object.type=="commit" and .object.sha==$sha' tag-ref.json
+            fi
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
             mkdir existing
             gh release download "$tag" --pattern update.json --pattern ColheitaVitural-QA.apk --dir existing
