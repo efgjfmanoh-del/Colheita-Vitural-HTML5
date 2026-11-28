@@ -649,3 +649,7 @@ Relato físico: oito NPCs, queda aproximada de 60 para 40 FPS; não reproduzido 
 
 ### Staging QA 219 — acessórios e travessia rasa
 - Luvas 3D opcionais vinculadas aos braços, catálogo e persistência aditiva; roupa molhada com escurecimento dos materiais pessoais, secagem gradual e abrigo. Travessia rasa manual limitada a profundidade 0,62m, sem liberar colisão global, leste/mar/lago, pontes ou NPCs; velocidade reduzida na água, mantém demais obstáculos e limites de inclinação. Molhamento é estado transitório da sessão, não uma mudança na estrutura do save. Testes unitários de limites e molhamento e regressão das luvas acrescentados; travessia física e visual ainda não verificadas. Pendências de pontes/portões construíveis e benchmark ativo continuam; nenhuma CI intermediária.
+
+
+### Staging QA 219 — novas construções em três fases
+- Portão e ponte selecionáveis no menu do martelo, posicionamento/rotação, projetos incompletos retomáveis por proximidade, fundação/estrutura/acabamento com débitos atômicos de madeira/pedra no save agrícola; estruturas anteriores preservadas. Portão final com folhas móveis e colisão; ponte final reaproveita geometria/colisão de travessia existente após sondagem. Limite inicial de 12 obras e custo provisório, sem exigir novas compras. Modelo de fases, saldo, imutabilidade e limites verificado em runtime JS; testes Node incluídos. Integração visual/colisões/save reload e validação física ainda pendentes; não publicar nem disparar CI intermediária. A construção em terrenos de expansão exige autorização do terreno existente.
