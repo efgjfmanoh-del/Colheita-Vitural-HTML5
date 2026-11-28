@@ -4,7 +4,8 @@ export const SPECIES=Object.freeze({
  cow:{name:'Vaca',icon:'🐄',price:220,feed:3,water:3,adult:3,product:'milk',yield:2},
  sheep:{name:'Ovelha',icon:'🐑',price:140,feed:2,water:2,adult:3,product:'wool',yield:1},
  pig:{name:'Porco',icon:'🐖',price:125,feed:2,water:2,adult:3,product:'manure',yield:2},
- duck:{name:'Pato',icon:'🦆',price:85,feed:1,water:1,adult:2,product:'duckEgg',yield:1}
+ duck:{name:'Pato',icon:'🦆',price:85,feed:1,water:1,adult:2,product:'duckEgg',yield:1},
+ horse:{name:'Cavalo',icon:'🐎',price:380,feed:3,water:3,adult:4,product:'manure',yield:1}
 });
 export const PRODUCTS=Object.freeze({egg:{name:'Ovo de galinha',icon:'🥚',price:12},milk:{name:'Leite',icon:'🥛',price:30},wool:{name:'Lã',icon:'🧶',price:38},manure:{name:'Esterco',icon:'🌿',price:8},duckEgg:{name:'Ovo de pato',icon:'🥚',price:16}});
 export const MAX_ANIMALS=10,MAX_SUPPLY=200,FEED_PRICE=20;

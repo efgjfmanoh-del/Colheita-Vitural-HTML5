@@ -40,7 +40,16 @@ export const CROP_CALENDAR=Object.freeze({
  tomato:Object.freeze({name:"Tomate",preferredMonths:Object.freeze([8,9,10,11,12,1]),hours:6,offSeasonMultiplier:1.5,temperature:23,moisture:0.57,yield:4,regrow:2}),
  broccoli:Object.freeze({name:"Brócolis",preferredMonths:Object.freeze([3,4,5,6,7,8]),hours:6,offSeasonMultiplier:1.5,temperature:18,moisture:0.62,yield:3,regrow:0}),
  sunflower:Object.freeze({name:"Girassol",preferredMonths:Object.freeze([9,10,11,12,1,2]),hours:6,offSeasonMultiplier:1.5,temperature:25,moisture:0.45,yield:3,regrow:0}),
- turnip:Object.freeze({name:"Nabo",preferredMonths:Object.freeze([3,4,5,6,7,8]),hours:4,offSeasonMultiplier:1.5,temperature:17,moisture:0.55,yield:3,regrow:0})
+ turnip:Object.freeze({name:"Nabo",preferredMonths:Object.freeze([3,4,5,6,7,8]),hours:4,offSeasonMultiplier:1.5,temperature:17,moisture:0.55,yield:3,regrow:0}),
+ potato:Object.freeze({name:'Batata',preferredMonths:Object.freeze([3,4,5,6,7,8]),hours:5,offSeasonMultiplier:1.5,temperature:18,moisture:0.55,yield:4,regrow:0}),
+ onion:Object.freeze({name:'Cebola',preferredMonths:Object.freeze([3,4,5,6,7,8]),hours:5,offSeasonMultiplier:1.5,temperature:20,moisture:0.49,yield:4,regrow:0}),
+ garlic:Object.freeze({name:'Alho',preferredMonths:Object.freeze([3,4,5,6,7,8]),hours:5,offSeasonMultiplier:1.5,temperature:19,moisture:0.48,yield:3,regrow:0}),
+ cassava:Object.freeze({name:'Mandioca',preferredMonths:Object.freeze([9,10,11,12,1,2]),hours:8,offSeasonMultiplier:1.5,temperature:25,moisture:0.48,yield:4,regrow:0}),
+ bean:Object.freeze({name:'Feijão',preferredMonths:Object.freeze([9,10,11,12,1,2]),hours:5,offSeasonMultiplier:1.5,temperature:23,moisture:0.57,yield:4,regrow:0}),
+ pumpkin:Object.freeze({name:'Abóbora',preferredMonths:Object.freeze([9,10,11,12,1,2]),hours:7,offSeasonMultiplier:1.5,temperature:25,moisture:0.61,yield:3,regrow:0}),
+ watermelon:Object.freeze({name:'Melancia',preferredMonths:Object.freeze([9,10,11,12,1,2]),hours:7,offSeasonMultiplier:1.5,temperature:26,moisture:0.61,yield:3,regrow:0}),
+ melon:Object.freeze({name:'Melão',preferredMonths:Object.freeze([9,10,11,12,1,2]),hours:6,offSeasonMultiplier:1.5,temperature:25,moisture:0.55,yield:3,regrow:0}),
+ cucumber:Object.freeze({name:'Pepino',preferredMonths:Object.freeze([9,10,11,12,1,2]),hours:5,offSeasonMultiplier:1.5,temperature:24,moisture:0.62,yield:4,regrow:2})
 });
 export function cropSchedule(id,month){
  const crop=CROP_CALENDAR[id];if(!crop||!Number.isInteger(month)||month<1||month>12)throw Error('invalid crop calendar');

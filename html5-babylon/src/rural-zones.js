@@ -1,5 +1,5 @@
 export const ZONES=Object.freeze([
-{id:'horse',name:'Estábulo equino',icon:'🐎',species:null,x:-72,z:7,hx:8,hz:7,cost:[8,4],capacity:1},
+{id:'horse',name:'Estábulo equino',icon:'🐎',species:'horse',x:-72,z:7,hx:8,hz:7,cost:[8,4],capacity:1},
 {id:'barn',name:'Celeiro central',icon:'🏚',species:null,x:-72,z:-15,hx:8,hz:7,cost:[12,6],capacity:0},
 {id:'chicken',name:'Galinheiro',icon:'🐔',species:'chicken',x:-72,z:-38,hx:8,hz:8,cost:[6,3],capacity:6},
 {id:'cow',name:'Pastagem bovina',icon:'🐄',species:'cow',x:-72,z:-64,hx:10,hz:10,cost:[10,5],capacity:4},

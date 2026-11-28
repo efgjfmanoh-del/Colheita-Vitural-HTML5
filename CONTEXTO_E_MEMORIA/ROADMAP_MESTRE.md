@@ -132,3 +132,5 @@ Primeiro recorte do lote 02: 02.02 cozinha/pia, 02.03 detalhes opcionais de apar
 - QA 218 recuperação: preservar bloqueio hídrico fora de travessias físicas e validar altura/contato de deck nas exceções; CI integral no mesmo versionCode.
 
 - QA 218 recuperação: sondagem física de decks e acessos antes de construir, alternativas locais sem suprimir colisores, gate exige north_middle, northeast e staff-direct. Run 46125803585 falhou em dois decks bloqueados; publicação permanece bloqueada.
+
+- 0.2.19: candidato único QA isolado; validar 8/24 funcionários, trabalho e descanso, saves, horários, catálogo e interação. Bloquear distribuição até completar construção de portões/pontes em fases, travessia com roupa molhada, acessórios e refinamentos restantes. Sem alegar FPS físico sem medição.

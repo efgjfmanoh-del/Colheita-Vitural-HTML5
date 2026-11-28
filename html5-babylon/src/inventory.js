@@ -4,7 +4,7 @@ import {PRODUCTS} from './husbandry.js';
 import {CROP_CALENDAR} from './world-calendar.js';
 // Read-through catalog: existing subsystem saves remain the sole source of truth.
 // No duplicated balance, grants, deductions or destructive migration.
-export const cropIcons=Object.freeze({"wheat":"🌾","corn":"🌽","rice":"🌱","strawberry":"🍓","lettuce":"🥬","carrot":"🥕","pea":"🫛","basil":"🌿","tomato":"🍅","broccoli":"🥦","sunflower":"🌻","turnip":"🌱"});
+export const cropIcons=Object.freeze({"wheat":"🌾","corn":"🌽","rice":"🌱","strawberry":"🍓","lettuce":"🥬","carrot":"🥕","pea":"🫛","basil":"🌿","tomato":"🍅","broccoli":"🥦","sunflower":"🌻","turnip":"🌱","potato":"🥔","onion":"🧅","garlic":"🧄","cassava":"🌿","bean":"🫘","pumpkin":"🎃","watermelon":"🍉","melon":"🍈","cucumber":"🥒"});
 const validCount=n=>Number.isSafeInteger(n)&&n>=0;
 export function inventorySnapshot(farm,construction,{farmLocked=false,constructionLocked=false}={}){
  const items=[];
