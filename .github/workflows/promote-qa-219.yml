@@ -1,0 +1,83 @@
+name: Colheita - Promover APK QA 219 validado
+on:
+  push:
+    branches: ['qa-promotion/v219']
+    paths: ['.github/workflows/promote-qa-219.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: colheita-qa-promotion-219
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: '04fb47cedc235c6bcd216ed93459f8c56589ff07'
+      SOURCE_RUN: '46198904103'
+      ARTIFACT_ID: '15284916098'
+      ZIP_SHA: '99dc8c3013fe945943d387b8b4335c0b14420b8eea83c70e27c50ad352951edb'
+    steps:
+      - name: Conferir candidato e gates originais
+        run: |
+          set -euo pipefail
+          [[ "$GH_REPO" == 'efgjfmanoh-del/Colheita-Vitural-HTML5' ]]
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/qa/lote-rural-219" --jq .object.sha)" == "$SOURCE_SHA" ]]
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" > run.json
+          jq -e --arg sha "$SOURCE_SHA" '.head_sha==$sha and .head_branch=="qa/lote-rural-219" and .path==".github/workflows/babylon-residence.yml" and .status=="completed" and .conclusion=="success"' run.json
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN/jobs?per_page=100" > jobs.json
+          jq -e '[.jobs[]|select(.conclusion=="success")|.id] | (index(141146369437)!=null and index(141146485178)!=null and index(141146485222)!=null)' jobs.json
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" > artifact.json
+          jq -e --arg sha "$SOURCE_SHA" --arg digest "sha256:$ZIP_SHA" --argjson run "$SOURCE_RUN" '.name=="Colheita-Vitural-APK-QA" and .expired==false and .digest==$digest and .workflow_run.id==$run and .workflow_run.head_sha==$sha' artifact.json
+      - name: Recuperar APK exato e verificar integridade
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > approved.zip
+          printf '%s  approved.zip\n' "$ZIP_SHA" | sha256sum -c -
+          mkdir qa
+          python3 - <<'PY'
+          import zipfile, pathlib
+          names=['ColheitaVitural-QA.apk','update.json','SHA256SUMS.txt','signature.txt','badging.txt']
+          with zipfile.ZipFile('approved.zip') as z:
+              for n in names:
+                  assert z.namelist().count(n)==1, n
+                  pathlib.Path('qa',n).write_bytes(z.read(n))
+          PY
+          cd qa
+          sha256sum -c SHA256SUMS.txt
+          apksha=$(sha256sum ColheitaVitural-QA.apk | cut -d' ' -f1)
+          size=$(stat -c %s ColheitaVitural-QA.apk)
+          cert=fdefa3921fb2e0010e5f4a677589a7f8f8a450738626caab4c97dc7ad25f6f21
+          jq -e --arg sha "$apksha" --arg cert "$cert" --argjson size "$size" '.package=="br.com.colheitavitural.html5.qa" and .versionCode==219 and .versionName=="0.2.19" and .file=="ColheitaVitural-QA.apk" and .size==$size and .sha256==$sha and .certificateSha256==$cert' update.json
+          grep -Fx "Signer #1 certificate SHA-256 digest: $cert" signature.txt
+          grep -Fx 'Verified using v2 scheme (APK Signature Scheme v2): true' signature.txt
+          grep -Fx 'Number of signers: 1' signature.txt
+          grep -F "package: name='br.com.colheitavitural.html5.qa' versionCode='219' versionName='0.2.19'" badging.txt
+          tools=$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -1)
+          [[ -x "$tools" ]]
+          "$tools" verify --verbose --print-certs ColheitaVitural-QA.apk > verified.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $cert" verified.txt
+          grep -Fx 'Verified using v2 scheme (APK Signature Scheme v2): true' verified.txt
+      - name: Promover exclusivamente para o atualizador QA
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GH_REPO/git/ref/heads/qa/lote-rural-219" --jq .object.sha)" == "$SOURCE_SHA" ]]
+          cd qa
+          tag=qa-v219
+          if gh release view "$tag" >/dev/null 2>&1; then
+            [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$SOURCE_SHA" ]]
+            mkdir existing
+            gh release download "$tag" --pattern update.json --pattern ColheitaVitural-QA.apk --pattern SHA256SUMS.txt --dir existing
+            for f in update.json ColheitaVitural-QA.apk SHA256SUMS.txt; do cmp "$f" "existing/$f"; done
+          else
+            latest=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft==false and .prerelease==true and (.tag_name|test("^qa-v[0-9]+$"))) | .tag_name | sub("^qa-v";"") | tonumber' | sort -n | tail -1)
+            [[ -z "$latest" || "$latest" -lt 219 ]]
+            gh release create "$tag" --target "$SOURCE_SHA" --draft --prerelease --title 'Colheita Vitural QA 0.2.19' --notes 'Lote integrado experimental para teste físico. CI completa aprovada no run 46198904103. Não substitui a versão oficial. FPS, travessia física e aprovação visual pendentes.' update.json ColheitaVitural-QA.apk SHA256SUMS.txt
+          fi
+          [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$SOURCE_SHA" ]]
+          gh release view "$tag" --json isPrerelease --jq '.isPrerelease' | grep -Fx true
+          gh release edit "$tag" --draft=false --prerelease
+          gh release view "$tag" --json url,isDraft,isPrerelease,assets
