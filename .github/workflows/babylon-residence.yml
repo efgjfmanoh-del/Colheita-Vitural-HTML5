@@ -272,3 +272,22 @@ jobs:
           fi
           gh release view "$tag" --json url,isDraft,isPrerelease,assets
           [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          # Only advance the public static channel after the exact release and all CI gates.
+          if [[ "$GITHUB_REF" == refs/heads/qa/lote-final-025 && "$code" -ge 220 ]]; then
+            gh api "repos/$GH_REPO/releases/tags/$tag" > released.json
+            jq -e --arg tag "$tag" '.tag_name==$tag and .draft==false and .prerelease==true' released.json
+            for f in update.json ColheitaVitural-QA.apk SHA256SUMS.txt; do
+              digest="sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+              jq -e --arg f "$f" --arg d "$digest" '[.assets[]|select(.name==$f and .state=="uploaded" and .digest==$d)]|length==1' released.json
+            done
+            jq --arg tag "$tag" '.+{tag:$tag}' update.json > channel.json
+            gh api "repos/$GH_REPO/contents/update-channel.json?ref=updates/qa-channel" > previous.json
+            previous=$(jq -er .sha previous.json)
+            jq -r .content previous.json | base64 -d > previous-channel.json
+            jq -e --argjson code "$code" '.versionCode <= $code' previous-channel.json
+            if [[ "$(jq -r .versionCode previous-channel.json)" == "$code" ]]; then
+              jq -e --slurpfile next channel.json '.==$next[0]' previous-channel.json
+            else
+              gh api --method PUT "repos/$GH_REPO/contents/update-channel.json" -f branch=updates/qa-channel -f sha="$previous" -f message="Publish verified QA channel $tag" -f content="$(base64 -w0 channel.json)"
+            fi
+          fi

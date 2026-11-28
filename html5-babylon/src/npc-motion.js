@@ -1,0 +1,15 @@
+// Lightweight horizontal capsule approximation. Separation only permits escaping an existing overlap.
+export const NPC_RADIUS=.25,PLAYER_RADIUS=.26;
+export function bodyContact(next,from,other,radius=.51){
+ if(Math.abs(next.y-other.y)>.75)return false;
+ const d=(next.x-other.x)**2+(next.z-other.z)**2,limit=radius*radius;
+ if(d>=limit)return false;
+ if(!from||Math.abs(from.y-other.y)>.75)return true;
+ const old=(from.x-other.x)**2+(from.z-other.z)**2;
+ return !(old<limit&&d>old+1e-8);
+}
+export function approachPoint(target,origin,clear,maxRadius=1.35,id=0){
+ const candidates=[{x:target.x,z:target.z}];for(const r of [.45,.85,1.2,1.35]){if(r>maxRadius)continue;for(let i=0;i<8;i++){const a=(i+id%8)*Math.PI/4;candidates.push({x:target.x+Math.cos(a)*r,z:target.z+Math.sin(a)*r});}}
+ const valid=candidates.filter(p=>clear(p.x,p.z));valid.sort((a,b)=>Math.hypot(a.x-target.x,a.z-target.z)+.10*Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-target.x,b.z-target.z)-.10*Math.hypot(b.x-origin.x,b.z-origin.z));return valid[0]??null;
+}
+export function progressWatch(state,travel,dt){if(travel>.005)return 0;return Math.min(10,(state||0)+Math.max(0,dt));}
