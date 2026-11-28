@@ -24,3 +24,5 @@ for(const profile of Object.values(PROFILES)){
  assert.equal(a.choose(goals,{...context,hunger:.95,food:0,thirst:.30}),'drink');
 }
 console.log('PASS preventive care at 70% satisfaction, urgent priority and empty supply');
+
+for(const count of [8,24]){let completed=0;const started=performance.now();for(let i=0;i<count;i++){const start=[0,i%8],goal=[30,30-i%8],grid=([x,z])=>[[x+1,z],[x-1,z],[x,z+1],[x,z-1]].filter(([a,b])=>a>=0&&b>=0&&a<=30&&b<=30&&!(a===15&&b<25));const path=findRoute(start,goal,grid,dist,key,2800);assert(path&&path.some(p=>p[0]===15&&p[1]>=25));assert.deepEqual(path[0],start);assert.deepEqual(path.at(-1),goal);assert(path.every((p,j)=>!j||dist(p,path[j-1])===1));completed++;}assert.equal(completed,count);console.log('PASS active route searches (synthetic grid)',JSON.stringify({count,completed,elapsedMs:performance.now()-started}));}
