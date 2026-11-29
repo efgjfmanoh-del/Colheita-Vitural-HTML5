@@ -44,7 +44,7 @@ export function createPets(api){
   }
   const legs=[];for(const k of [-1,1])for(const j of [-1,1]){
    const hip=pivot('hip '+k+' '+j,k*.19,.32,j*.30);part('upper leg',0,-.10,0,.09,.16,.105,coat,hip);
-   const knee=pivot('knee',0,-.20,0,hip);part('paw',0,-.075,-.045,.105,.08,.13,light,knee);legs.push({hip,knee,phase:k===j?0:Math.PI});
+   const knee=pivot('knee',0,-.20,0,hip);part('paw',0,-.075,-.045,.105,.08,.13,light,knee);legs.push({hip,knee,phase:k===-1?(j===-1?0:Math.PI*.5):(j===-1?Math.PI:Math.PI*1.5)});
   }
   const tail=pivot('tail',0,.48,.46);part('tail base',0,.10,.14,.075,.13,.22,coat,tail);const tip=pivot('tail tip',0,.14,.30,tail);part('tail end',0,.10,.12,.065,.16,.15,cat?stripe:coat,tip);
   return {root,body,head,ears,legs,tail,tip,s};

@@ -1,10 +1,10 @@
 // Appearance is stored in the existing per-world farm save. IDs, not arbitrary colors.
 export const PALETTES=Object.freeze({
  skin:Object.freeze({original:null,clara:'#e7b18d',media:'#bc845b',morena:'#95613e',escura:'#603b28'}),
- shirt:Object.freeze({original:null,verde:'#54734c',azul:'#416d8d',vinho:'#904c52',creme:'#e0c9a1'}),
- trousers:Object.freeze({original:null,jeans:'#374e65',oliva:'#606348',carvao:'#383a3c',marrom:'#754d35'}),
+ shirt:Object.freeze({original:null,verde:'#54734c',azul:'#416d8d',vinho:'#904c52',creme:'#e0c9a1',preta:'#30343a'}),
+ trousers:Object.freeze({original:null,jeans:'#374e65',oliva:'#606348',carvao:'#383a3c',marrom:'#754d35',areia:'#b09972'}),
  hat:Object.freeze({original:null,sem:null,marrom:'#754d35',verde:'#54734c'}),
- hair:Object.freeze({original:null,curto:'#38291f',castanho:'#70462b',loiro:'#c8a45c',preto:'#232327'}),
+ hair:Object.freeze({original:null,curto:'#38291f',castanho:'#70462b',loiro:'#c8a45c',preto:'#232327',cacheado:'#3f2a20',longo:'#30251d',ondulado:'#654731'}),
  eyes:Object.freeze({original:null,castanho:'#563b24',verde:'#577852',azul:'#4a7294'}),
  beard:Object.freeze({original:null,curta:'#493328',barba:'#38291f'}),
  boots:Object.freeze({original:null,marrom:'#704b32',carvao:'#333436'}),

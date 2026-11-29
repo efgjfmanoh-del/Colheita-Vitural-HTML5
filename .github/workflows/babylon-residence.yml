@@ -34,13 +34,17 @@ jobs:
           set -euo pipefail
           mkdir -p efg-assets
           blender -b -t 2 --python-exit-code 1 -P html5-babylon/assets/model-rural-kit.py -- --out "$PWD/efg-assets"
+          blender -b -t 2 --python-exit-code 1 -P html5-babylon/assets/model-environment-kit.py -- "$PWD/efg-assets"
+          test -s efg-assets/rural-kit.blend
+          test -s efg-assets/rural-kit.glb
+          test -s efg-assets/rural-kit.json
           test -s efg-assets/saddle.blend
           test -s efg-assets/saddle.glb
           test -s efg-assets/saddle-preview.png
           cd efg-assets
           printf '%s\n' "$GITHUB_SHA" > commit.txt
           printf '%s\n' "$GITHUB_RUN_ID" > run.txt
-          sha256sum saddle.blend saddle.glb saddle.json saddle-preview.png mesh-report.json commit.txt run.txt > SHA256SUMS.txt
+          sha256sum saddle.blend saddle.glb saddle.json saddle-preview.png mesh-report.json rural-kit.blend rural-kit.glb rural-kit.json soil.png grass.png fabric.png stone.png commit.txt run.txt > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: efg-blender-assets
@@ -75,7 +79,6 @@ jobs:
           test "$(cat commit.txt)" = "$GITHUB_SHA"
           test "$(cat run.txt)" = "$GITHUB_RUN_ID"
           sha256sum -c SHA256SUMS.txt
-          cp saddle.json ../html5-babylon/assets/saddle.json
       - name: Testar leitura independente das senhas QA
         working-directory: .
         run: python3 android-test/test-sign-qa.py
@@ -97,6 +100,11 @@ jobs:
         id: release_gate
         working-directory: .
         run: python3 android-test/rc-release-gate.py >> "$GITHUB_OUTPUT"
+      - name: Integrar geometria após gate de árvore limpa
+        working-directory: .
+        run: |
+          cp efg-assets/saddle.json html5-babylon/assets/saddle.json
+          cp efg-assets/rural-kit.json html5-babylon/assets/rural-kit.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
