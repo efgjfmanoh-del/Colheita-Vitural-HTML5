@@ -27,3 +27,8 @@ export function ecologyServices(soil,crop,weather,calendar,hours,flowering){cons
 
 export function validDiscoveries(list){return Array.isArray(list)&&list.length<=64&&new Set(list).size===list.length&&list.every(k=>typeof k==='string'&&/^(area|fauna):[a-z][a-z0-9-]{0,31}$/.test(k));}
 export function addDiscoveries(list,keys){if(!validDiscoveries(list))return list;return [...new Set([...list,...keys.filter(k=>validDiscoveries([k]))])].slice(0,64);}
+
+// Destinations stay on existing terrain and never bypass collision tests.
+export function animalIntent(weather,condition){return weather.kind==='storm'||weather.rain?'shelter':weather.night?'rest':condition<70?'feed':'wander';}
+export function shelterTarget(pen,origin,id,clear){const width=pen.id==='barn'?7:pen.extra?3.4:pen.species==='cow'?6.4:pen.species==='sheep'?6:pen.species==='chicken'?4.4:5,front=pen.z+pen.hz-4.35,points=[];for(const dz of [-.42,-.72,-1.05,-1.40])for(let i=0;i<9;i++){const x=pen.x+(((i+id)%9)-4)*Math.min(.58,width/10),z=front+dz;if(Math.abs(x-pen.x)<pen.hx-.65&&Math.abs(z-pen.z)<pen.hz-.65&&clear(x,z))points.push({x,z});}points.sort((a,b)=>Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-origin.x,b.z-origin.z));return points[0]??null;}
+export function seasonalLitter(season,wind,moisture){return {leaves:clamp(([.25,.90,.42,.18][season]??.3)+wind*.035),dew:clamp(moisture),drift:clamp(wind/10)};}
