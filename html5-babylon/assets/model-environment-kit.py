@@ -24,29 +24,33 @@ def ell(key,scale,color,segments=10,rings=5,shape=None):
     if shape:
         for v in obj.data.vertices:v.co=shape(*v.co)
     save(obj,key,scale,color)
-def blade(key,tuft):
+def blade(key,tuft,steps=4):
     verts=[];faces=[]
     for j in range(3 if tuft else 1):
         ang=j*2.094;start=len(verts)
-        for i in range(5):
-            t=i/4;width=(.11 if tuft else .21)*math.sin(math.pi*t*.91+.15)*(1-.65*t)
+        for i in range(steps+1):
+            t=i/steps;width=(.11 if tuft else .21)*math.sin(math.pi*t*.91+.15)*(1-.65*t)
             for side in [-1,1]:
                 x=side*width;y=-.42*t*t;z=t-.5
                 verts.append((x*math.cos(ang)-y*math.sin(ang),x*math.sin(ang)+y*math.cos(ang),z))
-        for i in range(4):
+        for i in range(steps):
             q=start+i*2;faces.append((q,q+1,q+3,q+2))
     mesh=bpy.data.meshes.new(key);mesh.from_pydata(verts,[],faces);mesh.update()
     obj=bpy.data.objects.new(key,mesh);bpy.context.collection.objects.link(obj)
     bpy.ops.object.select_all(action='DESELECT');obj.select_set(True);bpy.context.view_layer.objects.active=obj
     mod=obj.modifiers.new('plant thickness','SOLIDIFY');mod.thickness=.012;bpy.ops.object.modifier_apply(modifier=mod.name)
     save(obj,key,(1,1,1),(.24,.46,.10))
-blade('leaf',False);blade('grass',True)
+blade('leaf',False);blade('grass',True);blade('grass_far',True,1)
 ell('petal',(.43,.85,.15),(.8,.25,.36),8,4)
 ell('fruit',(.85,.78,.9),(.75,.16,.05))
 ell('root',(.48,.48,1),(.73,.29,.08),8,5,lambda x,y,z:(x*(.52+.45*z),y*(.52+.45*z),z))
 ell('grain',(.40,.32,.95),(.79,.58,.21),8,4)
 ell('fish',(.35,1,.48),(.40,.51,.34),12,6)
 ell('hair',(.98,.96,.62),(.19,.09,.045),12,7,lambda x,y,z:(x,y,z+.18*math.cos(x*5)*math.cos(y*4)))
+ell('hair_curly',(.98,.96,.75),(.19,.09,.045),12,7,lambda x,y,z:(x*(1+.10*math.sin(z*18+y*12)),y*(1+.10*math.sin(x*18)),z+.11*math.sin(x*16)*math.cos(y*15)))
+ell('hair_long',(.98,1.04,.85),(.19,.09,.045),12,7,lambda x,y,z:(x,y+.15*(1-z),z-.28*max(0,y)))
+ell('hair_wavy',(.99,.97,.72),(.19,.09,.045),12,7,lambda x,y,z:(x+.06*math.cos(z*9),y,z+.13*math.sin(x*7+y*4)))
+ell('animal_body',(1,1,1),(.45,.30,.20),12,6,lambda x,y,z:(x*(1-.11*y),y,z*(1-.08*y)))
 ell('cushion',(1,1,.37),(.26,.41,.18),12,6,lambda x,y,z:(math.copysign(abs(x)**.45,x),math.copysign(abs(y)**.45,y),math.copysign(abs(z)**.7,z)))
 ell('stone',(1,.8,.7),(.44,.41,.35),10,6,lambda x,y,z:(x*(.94+.10*math.sin(y*9+z*4)),y*(.92+.1*math.cos(x*7)),z*(.9+.1*math.sin(x*8+y*5))))
 textures={}

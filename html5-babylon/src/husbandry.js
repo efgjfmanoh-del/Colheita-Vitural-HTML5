@@ -29,7 +29,7 @@ export function husbandryAction(state,action,id,now,qty=1,penId=null){
  if(penId!==null&&(!/^extra-[1-5]$/.test(penId)||!state.extraPens?.some(p=>p.id===penId&&p.species===id)))return null;
  if(!count(state.coins)||!validHusbandry(state.husbandry)||!count(now))return null;
  const settled=settleHusbandry(state.husbandry,now),h=JSON.parse(JSON.stringify(settled)),next={...state,husbandry:h};let event=null;
- if(action==='buy'){const p=SPECIES[id];if(!Object.hasOwn(SPECIES,id)||h.animals.length>=MAX_ANIMALS||next.coins<p.price||!count(h.next+1))return null;next.coins-=p.price;h.animals.push({id:h.next++,species:id,age:0,condition:100,...(penId?{penId}:{})});}
+ if(action==='buy'||action==='buy-adult'){const p=SPECIES[id],adult=action==='buy-adult';if(!Object.hasOwn(SPECIES,id)||adult&&id!=='horse'||h.animals.length>=MAX_ANIMALS||next.coins<p.price+(adult?120:0)||!count(h.next+1))return null;next.coins-=p.price+(adult?120:0);h.animals.push({id:h.next++,species:id,age:adult?p.adult:0,condition:100,...(penId?{penId}:{})});}
  else if(action==='feed'){if(h.feed+10>MAX_SUPPLY||next.coins<FEED_PRICE)return null;h.feed+=10;next.coins-=FEED_PRICE;}
  else if(action==='water'){if(h.water+10>MAX_SUPPLY)return null;h.water+=10;}
  else if(action==='collect'){const goods=id&&Object.hasOwn(SPECIES,id)?[SPECIES[id].product]:Object.keys(PRODUCTS);if(!goods.some(k=>h.pending[k]>0))return null;for(const k of goods){if(!count(h.products[k]+h.pending[k]))return null;h.products[k]+=h.pending[k];h.pending[k]=0;}event='animalcollect';}
