@@ -20,3 +20,7 @@ export function visibleEcology(weather={},climate={},habitat={},quality='equilib
  return choices.slice(0,cap);
 }
 export function climateDetails(weather,calendar,climate){const hour=calendar.hour+calendar.minute/60,dawn=Math.max(0,1-Math.abs(hour-6)/2),fog=clamp(dawn*(.3+climate.moisture*.65)+(weather.kind==='rain'?.12:weather.kind==='storm'?.20:0)),dew=dawn*climate.moisture;return {fog,dew,flash:weather.kind==='storm'&&calendar.minute%19===0&&cellRandom(calendar.absoluteDay,calendar.hour,calendar.minute)>.42};}
+
+// Ecological services are simulated independently of visibility/camera and never require actor meshes.
+export const POLLINATOR_CROPS=Object.freeze(['strawberry','sunflower','melon','watermelon','pumpkin','cucumber']);
+export function ecologyServices(soil,crop,weather,calendar,hours,flowering){const dt=Math.max(0,hours),day=calendar.hour>=6&&calendar.hour<18,active=day&&!weather.rain&&weather.kind!=='storm'&&weather.temperature>=13&&weather.temperature<=34,moisture=soil.moisture??.4;const beneficial=clamp((soil.beneficial??0)+dt*(active&&moisture>.28&&moisture<.90?.11:-.035));const pollination=clamp((soil.pollination??0)+(flowering&&active&&POLLINATOR_CROPS.includes(crop)?.22*dt:0));const worms=moisture>.48&&moisture<.92?dt*.004:0;return {beneficial,pollination,pestControl:beneficial*(active?.012:.003)*dt,fertilityGain:worms};}

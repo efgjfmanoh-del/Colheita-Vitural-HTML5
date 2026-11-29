@@ -40,7 +40,7 @@ export function createFarmAudio({storage,AudioContext,hidden=()=>false}){
   clock+=delta;if(clock<.25)return;nextBird+=clock;clock=0;
   const m=settings.ambient?ambientMix(weather):{wind:0,rain:0};
   wind.gain.setTargetAtTime(m.wind,ctx.currentTime,.35);rain.gain.setTargetAtTime(m.rain,ctx.currentTime,.35);river?.gain.setTargetAtTime(settings.ambient?Math.max(0,Math.min(.22,Number(weather.riverGain)||0)):0,ctx.currentTime,.4);
-  if(settings.ambient&&settings.volume>0&&!weather.rain&&nextBird>(weather.night?2.8:6)){nextBird=0;if(weather.night)tone(2700,2650,.10,.018);else tone(1800,2600,.16,.025);}
+  if(settings.ambient&&settings.volume>0&&!weather.rain&&nextBird>(weather.night?2.8:6)){nextBird=0;if(weather.night&&weather.nearWater)tone(145,108,.22,.025,'triangle');else if(weather.night&&weather.green!==false)tone(2700,2650,.10,.018);else if(!weather.night)tone(1800,2600,.16,.025);}
  }
  function ambientEvent(name){if(name!=='thunder'||!settings.ambient||!settings.volume||!ctx||ctx.state!=='running'||hidden())return false;return tone(54,29,1.25,.095,'triangle');}
  function visibility(){if(hidden()&&ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});}
