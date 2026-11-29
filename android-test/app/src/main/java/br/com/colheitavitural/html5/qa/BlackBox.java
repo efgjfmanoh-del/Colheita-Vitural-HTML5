@@ -1,0 +1,45 @@
+package br.com.colheitavitural.html5.qa;
+
+import android.content.Context;
+import android.os.Build;
+import android.os.Debug;
+import android.os.SystemClock;
+import org.json.JSONObject;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicLong;
+
+// A native recorder remains responsive even when the WebView renderer stops.
+final class BlackBox {
+    private static final long LIMIT=512*1024, TIMEOUT=8000;
+    private final File active, previous;
+    private final ScheduledExecutorService io=Executors.newSingleThreadScheduledExecutor();
+    private final AtomicLong beat=new AtomicLong(SystemClock.elapsedRealtime());
+    private volatile boolean foreground=false, stalled=false;
+    private final Thread.UncaughtExceptionHandler prior;
+    private final Thread.UncaughtExceptionHandler crashHandler;
+    BlackBox(Context context){
+        File dir=new File(context.getFilesDir(),"diagnostics");dir.mkdirs();
+        active=new File(dir,"blackbox.ndjson");previous=new File(dir,"blackbox.previous.ndjson");
+        prior=Thread.getDefaultUncaughtExceptionHandler();
+        crashHandler=(thread,error)->{try{JSONObject j=new JSONObject();j.put("class",error.getClass().getName());j.put("message",String.valueOf(error.getMessage()).substring(0,Math.min(240,String.valueOf(error.getMessage()).length())));write("native-crash",j,true);}catch(Exception ignored){}finally{if(prior!=null)prior.uncaughtException(thread,error);else{android.os.Process.killProcess(android.os.Process.myPid());}}};
+        Thread.setDefaultUncaughtExceptionHandler(crashHandler);
+        JSONObject meta=new JSONObject();try{meta.put("sdk",Build.VERSION.SDK_INT);meta.put("model",Build.MODEL);meta.put("version",context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName);}catch(Exception ignored){}
+        event("session-start",meta);
+        io.scheduleWithFixedDelay(()->{try{if(foreground&&SystemClock.elapsedRealtime()-beat.get()>TIMEOUT&&!stalled){stalled=true;JSONObject j=new JSONObject();j.put("heartbeatAgeMs",SystemClock.elapsedRealtime()-beat.get());write("webview-heartbeat-timeout",j,true);}}catch(Exception ignored){}},2,2,TimeUnit.SECONDS);
+    }
+    void foreground(boolean value){foreground=value;beat.set(SystemClock.elapsedRealtime());stalled=false;event(value?"resume":"pause",new JSONObject());}
+    void sample(String raw){if(raw==null||raw.length()>32768)return;beat.set(SystemClock.elapsedRealtime());try{JSONObject j=new JSONObject(raw);if(j.optInt("schema")!=1)return;if(stalled){stalled=false;event("heartbeat-recovered",new JSONObject());}event("web-sample",j);}catch(Exception ignored){}}
+    void event(String type,JSONObject data){try{io.execute(()->{try{if("web-sample".equals(type)){data.put("nativePssKb",Debug.getPss());data.put("javaUsedBytes",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());}write(type,data,false);}catch(Exception ignored){}});}catch(RejectedExecutionException ignored){}}
+    synchronized void write(String type,JSONObject data,boolean sync)throws Exception{
+        JSONObject row=new JSONObject();row.put("at",System.currentTimeMillis());row.put("type",type);row.put("data",data);
+        byte[] bytes=(row.toString()+"\n").getBytes(StandardCharsets.UTF_8);
+        if(bytes.length>65536)return;
+        if(active.length()+bytes.length>LIMIT){if(previous.exists()&&!previous.delete())return;if(!active.renameTo(previous))return;}
+        try(FileOutputStream out=new FileOutputStream(active,true)){out.write(bytes);if(sync)out.getFD().sync();}
+    }
+    void rendererGone(boolean crash,int priority){try{JSONObject j=new JSONObject();j.put("didCrash",crash);j.put("priorityAtExit",priority);write("renderer-gone",j,true);}catch(Exception ignored){}}
+    void export(android.content.ContentResolver resolver,android.net.Uri uri,Runnable complete){try{io.execute(()->{try(OutputStream out=resolver.openOutputStream(uri,"wt")){if(out==null)throw new IOException("output");synchronized(this){for(File f:new File[]{previous,active})if(f.isFile())try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}}complete.run();}catch(Exception e){android.util.Log.w("CVBlackBox","Export failed",e);}});}catch(RejectedExecutionException ignored){}}
+    void close(){foreground=false;event("session-close",new JSONObject());io.shutdown();if(Thread.getDefaultUncaughtExceptionHandler()==crashHandler)Thread.setDefaultUncaughtExceptionHandler(prior);}
+}

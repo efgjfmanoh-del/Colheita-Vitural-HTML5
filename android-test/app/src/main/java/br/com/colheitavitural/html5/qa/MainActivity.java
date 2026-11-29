@@ -22,9 +22,12 @@ public final class MainActivity extends Activity {
     private static final String HOME = ORIGIN + "/assets/index.html";
     private WebView web;
     private volatile UpdateCenter updates;
+    private BlackBox blackBox;
+    private static final int EXPORT_DIAGNOSTIC=741;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        blackBox=new BlackBox(this);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         web.setBackgroundColor(0xff263d29);
@@ -54,7 +57,8 @@ public final class MainActivity extends Activity {
                 } catch (IOException e) { return notFound(); }
             }
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                showFailure("O motor gráfico foi interrompido. Feche e reabra este teste.");
+                if(blackBox!=null)blackBox.rendererGone(detail.didCrash(),detail.rendererPriorityAtExit());
+                showFailure("O motor gráfico foi interrompido. Exporte a caixa-preta e reabra o jogo.");
                 return true;
             }
         });
@@ -68,10 +72,14 @@ public final class MainActivity extends Activity {
     }
 
     public final class LocalUpdates {
+        @android.webkit.JavascriptInterface public void recordDiagnostic(String payload){if(blackBox!=null)blackBox.sample(payload);}
+        @android.webkit.JavascriptInterface public void exportDiagnostic(){runOnUiThread(()->chooseDiagnosticFile());}
         @android.webkit.JavascriptInterface public void openUpdates(){runOnUiThread(()->{if(updates!=null)updates.show();});}
         @android.webkit.JavascriptInterface public String updateStatus(){UpdateCenter center=updates;return center==null?"{\"text\":\"0.2.3\",\"available\":false}":center.menuState;}
     }
 
+    private void chooseDiagnosticFile(){android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);i.addCategory(android.content.Intent.CATEGORY_OPENABLE);i.setType("application/x-ndjson");i.putExtra(android.content.Intent.EXTRA_TITLE,"Colheita-Caixa-Preta.ndjson");try{startActivityForResult(i,EXPORT_DIAGNOSTIC);}catch(Exception e){android.widget.Toast.makeText(this,"Não foi possível abrir o seletor de arquivos",android.widget.Toast.LENGTH_LONG).show();}}
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);if(request==EXPORT_DIAGNOSTIC&&result==RESULT_OK&&data!=null&&data.getData()!=null&&blackBox!=null)blackBox.export(getContentResolver(),data.getData(),()->runOnUiThread(()->android.widget.Toast.makeText(this,"Caixa-preta exportada",android.widget.Toast.LENGTH_LONG).show()));}
     private static WebResourceResponse notFound() {
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
             Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
@@ -84,7 +92,7 @@ public final class MainActivity extends Activity {
         text.setTextColor(0xffffffff);
         text.setBackgroundColor(0xff263d29);
         text.setGravity(android.view.Gravity.CENTER);
-        setContentView(text);
+        android.widget.LinearLayout panel=new android.widget.LinearLayout(this);panel.setOrientation(android.widget.LinearLayout.VERTICAL);panel.setGravity(android.view.Gravity.CENTER);panel.setBackgroundColor(0xff263d29);panel.addView(text);android.widget.Button export=new android.widget.Button(this);export.setText("Exportar caixa-preta");export.setOnClickListener(v->chooseDiagnosticFile());panel.addView(export);setContentView(panel);
         if (web != null) { web.destroy(); web = null; }
     }
 
@@ -108,16 +116,19 @@ public final class MainActivity extends Activity {
         if (focus) hideBars();
     }
     @Override protected void onPause() {
+        if(blackBox!=null)blackBox.foreground(false);
         if (web != null) { web.onPause(); web.pauseTimers(); }
         if (updates != null) updates.pause();
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        if(blackBox!=null)blackBox.foreground(true);
         if (web != null) { web.resumeTimers(); web.onResume(); }
         if (updates != null) updates.resume();
     }
     @Override protected void onDestroy() {
+        if(blackBox!=null){blackBox.close();blackBox=null;}
         if (updates != null) { updates.close(); updates = null; }
         if (web != null) {
             ((android.view.ViewGroup)web.getParent()).removeView(web);
