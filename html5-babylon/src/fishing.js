@@ -27,3 +27,6 @@ export function createFishingTiming({schedule=setTimeout,cancel=clearTimeout,onP
  }
  return {start,stop,get phase(){return phase;}};
 }
+
+// Pure pose clock; gameplay bite timers and save transactions remain independent.
+export function fishingPose(ms,reeling=false){const t=Math.max(0,Math.min(1,ms/(reeling?650:700)));return {t,lift:reeling?Math.sin(t*Math.PI)*.65:Math.sin(t*Math.PI)*.5,reach:reeling?1-.45*t:.45+.55*t,done:t===1};}
