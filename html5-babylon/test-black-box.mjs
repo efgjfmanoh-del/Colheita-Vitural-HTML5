@@ -55,3 +55,5 @@ test('classification, recurrence and FPS minimum preserve report schema',()=>{
 });
 
 test('slow-frame diagnosis includes measured system costs',()=>{let now=0;const b=createBlackBox({clock:()=>now});for(let i=0;i<10;i++){b.frame();b.measure('example',()=>{now+=12});now+=38;}const r=b.flush({ready:true},true);assert(r.events.some(e=>e.type==='slow-frames'&&e.data.hotSystems[0].name==='example'));});
+
+ test('Android fallback preserves manual marker and bounded valid NDJSON',()=>{const h=diagnosticHistory(3);h.record({at:1,events:[]});h.record({at:2,events:[{type:'manual-marker'}]});const rows=h.exportNDJSON().trim().split('\n').map(JSON.parse);assert.equal(rows.length,2);assert.equal(rows[1].data.events[0].type,'manual-marker');assert.equal(rows[1].type,'web-fallback');assert.equal(h.exportNDJSON(1),'');});

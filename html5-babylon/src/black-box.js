@@ -67,6 +67,9 @@ export function diagnosticHistory(limit=60) {
  const samples=ring(limit);
  return {
   record(sample) { samples.add(sample); },
+  exportNDJSON(maxChars=240000) {
+   const rows=[];let size=0;for(const data of samples.snapshot().reverse()){const line=JSON.stringify({type:"web-fallback",at:data.at,data})+"\n";if(size+line.length>maxChars)break;rows.unshift(line);size+=line.length;}return rows.join("");
+  },
   exportReport() {
    return {schema:1, title:'EFG Black Box — Colheita Vitural', samples:samples.snapshot()};
   }

@@ -7,6 +7,8 @@ export function wadeSpeed(depth){return Number.isFinite(depth)&&depth>0?Math.max
 // A shallow shelf leads to a gradual deep basin; only the lake admits swimming.
 export const lakeBedDepth=edge=>.44+1.36*Math.max(0,Math.min(1,-edge/4))**2;
 export function lakeAccess({id,edge,depth,bridge=false}){return id==='lake'&&!bridge&&Number.isFinite(edge)&&edge<=.40&&Number.isFinite(depth)&&depth>=-.45&&depth<=2.1;}
+// Traversal margin is not a wet surface. Swimming requires the actual lake polygon.
+export function canSwim({id,edge,depth,bridge=false}){return lakeAccess({id,edge,depth,bridge})&&edge<0&&depth>.62;}
 export function swimBlend(depth){return Math.max(0,Math.min(1,(depth-.62)/.6));}
 export function swimEnergy(current,dt,{moving=false,fast=false,inWater=true}={}){const t=Math.max(0,Math.min(.12,Number.isFinite(dt)?dt:0)),v=Number.isFinite(current)?Math.max(0,Math.min(1,current)):1;return Math.max(0,Math.min(1,v+t*(inWater&&moving&&fast?-.11:inWater&&moving?.012:.09)));}
 export function swimSpeed(depth,fast,energy){const b=swimBlend(depth);return 5*wadeSpeed(Math.min(depth,.62))*(1-b)+(fast&&energy>.08?4.15:2.35)*b;}
