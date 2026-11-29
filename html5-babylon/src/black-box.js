@@ -20,7 +20,7 @@ function ring(capacity) {
 export function createBlackBox({clock=()=>performance.now(),wall=()=>Date.now(),sink=()=>{},interval=2000,limit=64}={}) {
  const events = ring(limit), frames = ring(512);
  let stats = Object.create(null), lastFrame = null, lastFlush = clock(), dropped = 0;
- const recurrence=new Map();
+ const recurrence=new Map();let slowWindows=0;
  function event(type, data={}) {
   const severity=/crash|webgl-context-lost/.test(type)?'critical':/error|invalid-position|render-stalled/.test(type)?'error':/stuck|overlap|slow-frames|teleport/.test(type)?'warning':'info';
   const key=type+':'+String(data.id??'').slice(0,64);
@@ -50,7 +50,7 @@ export function createBlackBox({clock=()=>performance.now(),wall=()=>Date.now(),
   const sorted = frames.snapshot().sort((a,b)=>a-b);
   const count = sorted.length, total = sorted.reduce((sum,ms)=>sum+ms,0);
   const percentile = p => sorted[Math.ceil(count*p)-1] ?? null;
-  if(!state.hidden&&!state.title&&!state.regional&&state.ready&&count>=8&&percentile(.95)>33.33)event('slow-frames',{p95Ms:percentile(.95),count});
+  if(!state.hidden&&!state.title&&!state.regional&&state.ready&&count>=8&&percentile(.95)>33.33){slowWindows++;if(slowWindows===1||slowWindows%5===0)event('slow-frames',{p95Ms:percentile(.95),count,consecutive:slowWindows,hotSystems:Object.entries(stats).sort((a,b)=>b[1].total-a[1].total).slice(0,5).map(([name,v])=>({name,totalMs:v.total,maxMs:v.max,calls:v.calls}))});}else slowWindows=0;
   const report = {schema:1,at:wall(),monotonicMs:now,type:'sample',state,
    frames:{count,fps:total>0?1000*count/total:null,p95Ms:percentile(.95),p99Ms:percentile(.99),
     minMs:sorted[0]??null,minFps:sorted.at(-1)>0?1000/sorted.at(-1):null,maxMs:sorted.at(-1)??null,slow:sorted.filter(ms=>ms>33.33).length,ageMs:lastFrame===null?null:now-lastFrame},

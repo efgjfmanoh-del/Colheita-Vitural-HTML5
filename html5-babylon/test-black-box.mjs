@@ -53,3 +53,5 @@ test('classification, recurrence and FPS minimum preserve report schema',()=>{
  const r=box.flush({},true);assert.equal(r.schema,1);assert.equal(r.frames.minFps,10);
  assert.deepEqual(r.events.map(e=>[e.severity,e.occurrence]),[['error',1],['error',2],['critical',1]]);
 });
+
+test('slow-frame diagnosis includes measured system costs',()=>{let now=0;const b=createBlackBox({clock:()=>now});for(let i=0;i<10;i++){b.frame();b.measure('example',()=>{now+=12});now+=38;}const r=b.flush({ready:true},true);assert(r.events.some(e=>e.type==='slow-frames'&&e.data.hotSystems[0].name==='example'));});
