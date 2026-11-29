@@ -12,7 +12,43 @@ concurrency:
   # Main and legacy QA continue without interruption.
   cancel-in-progress: ${{ github.ref == 'refs/heads/qa/lote-final-025' }}
 jobs:
+  assets:
+    name: 0 - Ubuntu remoto / Blender e Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar Blender oficial do Ubuntu
+        run: |
+          set -euo pipefail
+          sudo python3 android-test/prepare-browser-apt.py --apply
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends blender
+          blender --version
+          python3 --version
+      - name: Produzir e validar modelos reais
+        run: |
+          set -euo pipefail
+          mkdir -p efg-assets
+          blender -b -t 2 --python-exit-code 1 -P html5-babylon/assets/model-rural-kit.py -- --out "$PWD/efg-assets"
+          test -s efg-assets/saddle.blend
+          test -s efg-assets/saddle.glb
+          test -s efg-assets/saddle-preview.png
+          cd efg-assets
+          printf '%s\n' "$GITHUB_SHA" > commit.txt
+          printf '%s\n' "$GITHUB_RUN_ID" > run.txt
+          sha256sum saddle.blend saddle.glb saddle.json saddle-preview.png mesh-report.json commit.txt run.txt > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: efg-blender-assets
+          path: efg-assets/
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
   build:
+    needs: assets
     name: 1 - Preparar e compilar código
     outputs:
       publish_ready: ${{ steps.release_gate.outputs.ready }}
@@ -26,6 +62,19 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: efg-blender-assets
+          path: efg-assets
+      - name: Verificar e integrar geometria Blender no bundle
+        working-directory: .
+        run: |
+          set -euo pipefail
+          cd efg-assets
+          test "$(cat commit.txt)" = "$GITHUB_SHA"
+          test "$(cat run.txt)" = "$GITHUB_RUN_ID"
+          sha256sum -c SHA256SUMS.txt
+          cp saddle.json ../html5-babylon/assets/saddle.json
       - name: Testar leitura independente das senhas QA
         working-directory: .
         run: python3 android-test/test-sign-qa.py
