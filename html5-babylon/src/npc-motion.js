@@ -13,3 +13,6 @@ export function approachPoint(target,origin,clear,maxRadius=1.35,id=0){
  const valid=candidates.filter(p=>clear(p.x,p.z));valid.sort((a,b)=>Math.hypot(a.x-target.x,a.z-target.z)+.10*Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-target.x,b.z-target.z)-.10*Math.hypot(b.x-origin.x,b.z-origin.z));return valid[0]??null;
 }
 export function progressWatch(state,travel,dt){if(travel>.005)return 0;return Math.min(10,(state||0)+Math.max(0,dt));}
+
+// A conversation suspends work; its duration is not productive time or a route timeout.
+export function resumeAfterTalk(task,started,ended){if(!task||!Number.isFinite(started)||!Number.isFinite(ended)||ended<started)return task;return {...task,planned:task.planned+(ended-started),started:0};}
