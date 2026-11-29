@@ -14,9 +14,9 @@ export function visibleEcology(weather={},climate={},habitat={},quality='equilib
  const cap={economico:5,equilibrado:9,alto:12}[quality]??9,night=!!weather.night,wet=!!weather.rain,storm=weather.kind==='storm',water=!!habitat.water,green=!!habitat.green,moist=climate.moisture??0;
  const choices=[];
  if(night&&!storm&&green&&moist>.33)choices.push('firefly','firefly','cricket');
- if(water&&!storm)choices.push('fish','fish',...(night||wet?['frog']:['dragonfly','dragonfly']));
+ if(water&&!storm)choices.push('fish',...(night||wet?['frog']:['dragonfly','capybara']), 'fish',...(!night&&!wet?['dragonfly']:[]));
  if(green&&!night&&!wet)choices.push('ant','ladybug','butterfly','ant');
- if(green&&moist>.48&&!storm)choices.push('worm');
+ if(green&&moist>.48&&!storm)choices.push('worm');if(green&&night&&!storm)choices.push('armadillo');
  return choices.slice(0,cap);
 }
 export function climateDetails(weather,calendar,climate){const hour=calendar.hour+calendar.minute/60,dawn=Math.max(0,1-Math.abs(hour-6)/2),fog=clamp(dawn*(.3+climate.moisture*.65)+(weather.kind==='rain'?.12:weather.kind==='storm'?.20:0)),dew=dawn*climate.moisture;return {fog,dew,flash:weather.kind==='storm'&&calendar.minute%19===0&&cellRandom(calendar.absoluteDay,calendar.hour,calendar.minute)>.42};}
@@ -24,3 +24,6 @@ export function climateDetails(weather,calendar,climate){const hour=calendar.hou
 // Ecological services are simulated independently of visibility/camera and never require actor meshes.
 export const POLLINATOR_CROPS=Object.freeze(['strawberry','sunflower','melon','watermelon','pumpkin','cucumber']);
 export function ecologyServices(soil,crop,weather,calendar,hours,flowering){const dt=Math.max(0,hours),day=calendar.hour>=6&&calendar.hour<18,active=day&&!weather.rain&&weather.kind!=='storm'&&weather.temperature>=13&&weather.temperature<=34,moisture=soil.moisture??.4;const beneficial=clamp((soil.beneficial??0)+dt*(active&&moisture>.28&&moisture<.90?.11:-.035));const pollination=clamp((soil.pollination??0)+(flowering&&active&&POLLINATOR_CROPS.includes(crop)?.22*dt:0));const worms=moisture>.48&&moisture<.92?dt*.004:0;return {beneficial,pollination,pestControl:beneficial*(active?.012:.003)*dt,fertilityGain:worms};}
+
+export function validDiscoveries(list){return Array.isArray(list)&&list.length<=64&&new Set(list).size===list.length&&list.every(k=>typeof k==='string'&&/^(area|fauna):[a-z][a-z0-9-]{0,31}$/.test(k));}
+export function addDiscoveries(list,keys){if(!validDiscoveries(list))return list;return [...new Set([...list,...keys.filter(k=>validDiscoveries([k]))])].slice(0,64);}
