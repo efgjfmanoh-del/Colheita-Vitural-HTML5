@@ -25,9 +25,10 @@ jobs:
           set -euo pipefail
           sudo python3 android-test/prepare-browser-apt.py --apply
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends blender
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends blender python3-numpy python3-pil
           blender --version
           python3 --version
+          blender -b --python-exit-code 1 --python-expr 'import numpy; print("Blender numpy", numpy.__version__)'
       - name: Produzir e validar modelos reais
         run: |
           set -euo pipefail

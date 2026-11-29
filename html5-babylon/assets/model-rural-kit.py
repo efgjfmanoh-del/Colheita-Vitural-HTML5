@@ -62,7 +62,7 @@ assert sum(s["triangles"] for s in stats)<=1500
 bpy.ops.object.select_all(action='DESELECT')
 for obj in objects: obj.select_set(True)
 bpy.context.view_layer.objects.active=objects[0]
-bpy.ops.export_scene.gltf(filepath=str(out/"saddle.glb"),export_format='GLB',use_selection=True)
+bpy.ops.export_scene.gltf(filepath=str(out/"saddle.glb"),export_format='GLB',use_selection=True,export_draco_mesh_compression_enable=False)
 def aim(obj,target):
     obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
 bpy.ops.object.camera_add(location=(2.1,-2.8,2.5))
