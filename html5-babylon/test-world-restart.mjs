@@ -16,7 +16,7 @@ test('four independent worlds preserve legacy archive, exact bytes and preferenc
  scheduleSlotRestart(s,3,40);applySlotRestart(s);assert.deepEqual(captureWorld(s),third);assert.equal(s.getItem('unrelated'),'keep');
 });
 test('slot journal remains recoverable after partial key failure',()=>{
- const s=store(),first=captureWorld(s);scheduleSlotRestart(s,4,1);const remove=s.removeItem;s.removeItem=k=>{if(k==='cv.wheat.v1')throw Error('fixture');remove(k)};assert.throws(()=>applySlotRestart(s));assert(s.getItem(SLOT_JOURNAL));s.removeItem=remove;applySlotRestart(s);scheduleSlotRestart(s,1,2);applySlotRestart(s);assert.deepEqual(captureWorld(s),first);
+ const s=store(),first=captureWorld(s);scheduleSlotRestart(s,4,1);const remove=s.removeItem;s.removeItem=k=>{if(k==='cv.pets.v1')throw Error('fixture');remove(k)};assert.throws(()=>applySlotRestart(s));assert(s.getItem(SLOT_JOURNAL));s.removeItem=remove;applySlotRestart(s);scheduleSlotRestart(s,1,2);applySlotRestart(s);assert.deepEqual(captureWorld(s),first);
 });
 
 test('slot switching includes final pagehide writes before durable application',()=>{const s=store();scheduleSlotRestart(s,3,10);s.setItem('cv.worldCalendar.v1','{"late":true}');s.setItem('cv.pets.v1','{"name":"Late"}');const latest=captureWorld(s);applySlotRestart(s);scheduleSlotRestart(s,1,11);applySlotRestart(s);assert.deepEqual(captureWorld(s),latest);});
