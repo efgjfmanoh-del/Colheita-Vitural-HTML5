@@ -38,3 +38,6 @@ export function mammalHabitat(kind,site){if(!site||!site.clear||site.built||site
 export function mammalHome(kind,sites,player,previous){const dist=p=>Math.hypot(p.x-player.x,p.z-player.z);if(previous&&mammalHabitat(kind,previous)&&dist(previous)<=24)return previous;return sites.filter(s=>mammalHabitat(kind,s)&&dist(s)>=8&&dist(s)<=20).sort((a,b)=>a.x-b.x||a.z-b.z)[0]??null;}
 export function ecologyScanDue(forced,ready,remaining,changed,since){return forced||!ready||remaining<=0||(changed&&since>=.65);}
 export function grassCutFrame(age){const t=Math.max(0,Math.min(1,age/.9)),swing=(1-Math.cos(t*Math.PI*2))/2;return {swing,impact:t>=.5,done:t>=1};}
+
+// Write only changed Float32 matrix values, preserving the existing scale/lean transform.
+export function writeEcologyMatrix(buffer,index,x,y,z,sx,sy,sz,leanX=0,leanZ=0){const o=index*16,values=[sx,leanX*sy,sy,leanZ*sy,sz,x,y,z,1],slots=[0,4,5,6,10,12,13,14,15];let changed=false;for(let i=0;i<slots.length;i++){const value=Math.fround(values[i]??1);if(buffer[o+slots[i]]!==value){buffer[o+slots[i]]=value;changed=true;}}return changed;}
