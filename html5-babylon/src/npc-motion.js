@@ -15,4 +15,9 @@ export function approachPoint(target,origin,clear,maxRadius=1.35,id=0){
 export function progressWatch(state,travel,dt){if(travel>.005)return 0;return Math.min(10,(state||0)+Math.max(0,dt));}
 
 // A conversation suspends work; its duration is not productive time or a route timeout.
-export function resumeAfterTalk(task,started,ended){if(!task||!Number.isFinite(started)||!Number.isFinite(ended)||ended<started)return task;return {...task,planned:task.planned+(ended-started),started:0};}
+export function resumeAfterTalk(task,started,ended){if(!task||!Number.isFinite(started)||!Number.isFinite(ended)||ended<started)return task;return {...task,planned:task.planned+(ended-started),started:0,workSeconds:0};}
+
+// Work requires uninterrupted simulation time at an accessible final work point.
+export function advanceWorkTime(elapsed,dt,eligible){if(!eligible)return 0;return Math.min(1.8,(Number.isFinite(elapsed)?Math.max(0,elapsed):0)+(Number.isFinite(dt)?Math.max(0,Math.min(.16,dt)):0));}
+// Use the same precision for waypoint advancement and movement arrival.
+export function waypointReached(p,v,precise=false){const limit=precise?.08:.30;return Math.hypot(p.x-v.x,p.z-v.z)<limit&&Math.abs(p.y-v.y)<limit;}
