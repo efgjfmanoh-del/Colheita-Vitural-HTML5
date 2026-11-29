@@ -78,8 +78,8 @@ final class UpdateCenter {
         URL u=new URL(address);
         for(int n=0;n<6;n++){
             if(!trusted(u))throw new SecurityException("Origem não permitida");
-            HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(16000);
-            c.setRequestProperty("User-Agent","ColheitaVitural-QA");c.setRequestProperty("Accept","application/json");c.setRequestProperty("Cache-Control","no-cache");
+            HttpURLConnection c=(HttpURLConnection)u.openConnection();c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setConnectTimeout(12000);c.setReadTimeout(16000);
+            c.setRequestProperty("User-Agent","ColheitaVitural-QA");c.setRequestProperty("Accept","application/json");c.setRequestProperty("Cache-Control","no-cache, no-store, max-age=0");c.setRequestProperty("Pragma","no-cache");
             try{int code=c.getResponseCode();
                 if(code>=300&&code<400){String to=c.getHeaderField("Location");if(to==null)throw new IOException("Redirect");u=new URL(u,to);continue;}
                 if(code!=200)throw new IOException("HTTP "+code);
@@ -90,9 +90,9 @@ final class UpdateCenter {
             }finally{c.disconnect();}
         }throw new IOException("Redirecionamentos excessivos");
     }
-    static String channelError(Exception e){if(e instanceof SecurityException||e instanceof JSONException)return "Manifesto do canal inválido. Não instale arquivos desconhecidos.";if(e instanceof SocketTimeoutException)return "Canal demorou a responder. Tente novamente.";if(e instanceof UnknownHostException)return "Não foi possível resolver o endereço do canal (DNS).";if(e instanceof javax.net.ssl.SSLException)return "Falha na conexão segura com o canal (TLS).";String msg=e.getMessage();if(msg!=null&&(msg.equals("HTTP 403")||msg.equals("HTTP 429")))return "Limite temporário de consultas do GitHub. Tente mais tarde.";if(msg!=null&&msg.matches("HTTP [0-9]{3}"))return "Canal indisponível ("+msg+").";return "Falha ao consultar o canal. Verifique a conexão e tente novamente.";}
+    static String channelError(Exception e){if(e instanceof SecurityException||e instanceof JSONException)return "Manifesto do canal inválido. Não instale arquivos desconhecidos.";if(e instanceof SocketTimeoutException)return "Canal demorou a responder. Tente novamente.";if(e instanceof UnknownHostException)return "Não foi possível resolver o endereço do canal (DNS).";if(e instanceof javax.net.ssl.SSLException)return "Falha na conexão segura com o canal (TLS).";String msg=e.getMessage();if("Não foi possível confirmar a versão atual".equals(msg))return "Não foi possível confirmar se há uma nova versão. Tente novamente.";if(msg!=null&&(msg.equals("HTTP 403")||msg.equals("HTTP 429")))return "Limite temporário de consultas do GitHub. Tente mais tarde.";if(msg!=null&&msg.matches("HTTP [0-9]{3}"))return "Canal indisponível ("+msg+").";return "Falha ao consultar o canal. Verifique a conexão e tente novamente.";}
     Info discover()throws Exception{
-        Exception primary=null;try{JSONObject j=new JSONObject(fetch(CHANNEL,65536));Info v=new Info(j,j.getString("tag"));if(v.code>=installed)return v.code>installed?v:null;}catch(Exception e){primary=e;android.util.Log.w("CVUpdater","Static channel failed: "+e.getClass().getSimpleName());}
+        Exception primary=null;boolean staticCurrent=false;try{JSONObject j=new JSONObject(fetch(CHANNEL+"?t="+System.currentTimeMillis(),65536));Info v=new Info(j,j.getString("tag"));if(v.code>installed)return v;staticCurrent=v.code==installed;}catch(Exception e){primary=e;android.util.Log.w("CVUpdater","Static channel failed: "+e.getClass().getSimpleName());}
         try{
             JSONArray releases=new JSONArray(fetch(API,2*1024*1024));long best=installed;String tag=null;
             for(int i=0;i<releases.length();i++){JSONObject r=releases.getJSONObject(i);String t=r.optString("tag_name");
@@ -103,7 +103,7 @@ final class UpdateCenter {
                 if(manifest&&apk){best=code;tag=t;}
             }
             return tag==null?null:new Info(new JSONObject(fetch(BASE+tag+"/update.json",65536)),tag);
-        }catch(Exception apiError){if(primary!=null)apiError.addSuppressed(primary);throw apiError;}
+        }catch(Exception apiError){if(primary!=null)apiError.addSuppressed(primary);if(staticCurrent)throw new IOException("Não foi possível confirmar a versão atual");throw apiError;}
     }
     void check(){
         if(checking||id>=0||verified||!alive)return;checking=true;status="Consultando canal de testes…";refresh();
