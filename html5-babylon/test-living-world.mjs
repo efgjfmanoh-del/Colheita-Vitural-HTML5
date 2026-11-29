@@ -15,3 +15,5 @@ test('mammals retain world territory and do not spawn beside player or buildings
 test('movement scan is rate limited and grass cutting has windup and impact',()=>{assert(!ecologyScanDue(false,true,3,true,.1));assert(ecologyScanDue(false,true,3,true,.65));assert(ecologyScanDue(true,true,3,false,0));assert(!grassCutFrame(.1).impact);assert(grassCutFrame(.46).impact);assert(!grassCutFrame(.46).done);assert(grassCutFrame(.9).done);});
 
 test('unchanged ecological matrices avoid GPU upload and removed instances are zeroed once',()=>{const b=new Float32Array(32);assert(writeEcologyMatrix(b,0,1,2,3,.8,.5,.7,.1,.2));assert(!writeEcologyMatrix(b,0,1,2,3,.8,.5,.7,.1,.2));assert.equal(b[4],Math.fround(.05));assert.equal(b[6],Math.fround(.1));assert.equal(b[12],1);assert.equal(b[15],1);assert(writeEcologyMatrix(b,0,0,0,0,0,0,0));assert(!writeEcologyMatrix(b,0,0,0,0,0,0,0));assert.equal(b[5],0);assert.equal(b[12],0);assert.equal(b[16],0);});
+
+test('QHD preserves the high-definition ecology population budget',()=>{const w={night:false,rain:false},c={moisture:.7},h={water:true,green:true};assert.deepEqual(visibleEcology(w,c,h,'qhd'),visibleEcology(w,c,h,'alto'));});

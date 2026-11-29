@@ -5,3 +5,16 @@ test('new world archives original and preserves preferences; swap preserves both
 test('failed journal write never changes active world',()=>{const s=store(),old=captureWorld(s);s.setItem=()=>{throw Error('quota')};assert.throws(()=>scheduleWorldRestart(s,'new'));assert.deepEqual(captureWorld(s),old);});
 test('interrupted restart recovers from durable journal on next boot',()=>{const s=store(),old=captureWorld(s);scheduleWorldRestart(s,'new');const remove=s.removeItem;s.removeItem=k=>{if(k==='cv.wheat.v1')throw Error('interrupted');remove(k)};assert.throws(()=>applyWorldRestart(s));assert(s.getItem(JOURNAL));s.removeItem=remove;applyWorldRestart(s);assert(!s.getItem(JOURNAL));assert.deepEqual(JSON.parse(s.getItem(ARCHIVE)).world,old);});
 test('malformed archive/journal cannot overwrite gameplay',()=>{const s=store(),old=captureWorld(s);s.setItem(ARCHIVE,'{}');assert.throws(()=>scheduleWorldRestart(s,'swap'));s.setItem(JOURNAL,'{}');assert.throws(()=>applyWorldRestart(s));assert.deepEqual(captureWorld(s),old);});
+
+import {worldSlots,scheduleSlotRestart,applySlotRestart,SLOT_JOURNAL} from './src/world-restart.js';
+test('four independent worlds preserve legacy archive, exact bytes and preferences',()=>{
+ const s=store(),first=captureWorld(s);scheduleWorldRestart(s,'new');applyWorldRestart(s);s.setItem('cv.wheat.v1','{"coins":2}');const second=captureWorld(s);
+ assert.equal(worldSlots(s).filter(x=>x.occupied).length,2);
+ scheduleSlotRestart(s,3,10);applySlotRestart(s);assert(WORLD_KEYS.every(k=>s.getItem(k)===null));s.setItem('cv.wheat.v1','{"coins":3}');const third=captureWorld(s);
+ scheduleSlotRestart(s,2,20);applySlotRestart(s);assert.deepEqual(captureWorld(s),first);
+ scheduleSlotRestart(s,1,30);applySlotRestart(s);assert.deepEqual(captureWorld(s),second);
+ scheduleSlotRestart(s,3,40);applySlotRestart(s);assert.deepEqual(captureWorld(s),third);assert.equal(s.getItem('unrelated'),'keep');
+});
+test('slot journal remains recoverable after partial key failure',()=>{
+ const s=store(),first=captureWorld(s);scheduleSlotRestart(s,4,1);const remove=s.removeItem;s.removeItem=k=>{if(k==='cv.wheat.v1')throw Error('fixture');remove(k)};assert.throws(()=>applySlotRestart(s));assert(s.getItem(SLOT_JOURNAL));s.removeItem=remove;applySlotRestart(s);scheduleSlotRestart(s,1,2);applySlotRestart(s);assert.deepEqual(captureWorld(s),first);
+});

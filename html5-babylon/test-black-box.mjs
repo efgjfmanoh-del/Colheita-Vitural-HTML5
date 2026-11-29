@@ -32,3 +32,24 @@ test('QHD reage à carga e recupera resolução após três janelas estáveis',(
  assert.equal(q.height,720);assert(q.sample(15));assert.equal(q.height,900);
  q.reset();assert.equal(q.height,1440);
 });
+
+import {createActorMonitor} from './src/black-box.js';
+test('sampled actors distinguish waiting, movement, overlap, pause and invalid coordinates',()=>{
+ let now=0;const out=[],monitor=createActorMonitor({clock:()=>now,interval:1000,stuckMs:3000,cooldown:10000,emit:(type,data)=>out.push({type,data})});
+ const a={id:'worker-1',kind:'worker',position:{x:1,y:0,z:2},expected:true,upright:true,goal:'work'};
+ const b={...a,id:'worker-2',expected:false};
+ monitor.sample([a,b]);assert.equal(out[0].type,'actor-overlap');
+ for(now=1000;now<=5000;now+=1000)monitor.sample([a,b]);
+ assert.equal(out.filter(x=>x.type==='actor-stuck').length,1);
+ assert.equal(out.find(x=>x.type==='actor-stuck').data.id,a.id);
+ monitor.sample([],false);now=8000;monitor.sample([a]);
+ assert.equal(out.filter(x=>x.type==='actor-stuck').length,1);
+ now=9000;monitor.sample([{...a,position:{x:NaN,y:0,z:0}}]);assert.equal(out.at(-1).type,'invalid-position');
+});
+test('classification, recurrence and FPS minimum preserve report schema',()=>{
+ let now=0;const box=createBlackBox({clock:()=>now});
+ box.event('js-error');box.event('js-error');box.event('webgl-context-lost');
+ box.frame();now=20;box.frame();now=120;box.frame();
+ const r=box.flush({},true);assert.equal(r.schema,1);assert.equal(r.frames.minFps,10);
+ assert.deepEqual(r.events.map(e=>[e.severity,e.occurrence]),[['error',1],['error',2],['critical',1]]);
+});

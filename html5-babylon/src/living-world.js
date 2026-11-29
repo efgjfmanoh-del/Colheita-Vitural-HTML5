@@ -11,7 +11,7 @@ export function groundSample(map,key,now,climate){const [x,z]=key.split(':').map
 export function disturbGround(map,key,now,climate,kind){const q=groundSample(map,key,now,climate);let grass=q.rawGrass,wear=q.wear;if(kind==='cut'){if(grass<.22)return null;grass=.08;}else if(kind==='graze'){if(grass<.15)return null;grass=Math.max(.08,grass-.075);}else if(kind==='step'){wear=clamp(wear+.045);}else return null;return {at:Math.floor(now),grass,wear};}
 export function mergeGround(map,changes){const out={...map,...changes},entries=Object.entries(out);if(entries.length>MAX_GROUND_CELLS){entries.sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0]));return Object.fromEntries(entries.slice(0,MAX_GROUND_CELLS));}return out;}
 export function visibleEcology(weather={},climate={},habitat={},quality='equilibrado'){
- const cap={economico:5,equilibrado:9,alto:12}[quality]??9,night=!!weather.night,wet=!!weather.rain,storm=weather.kind==='storm',water=!!habitat.water,green=!!habitat.green,moist=climate.moisture??0;
+ const cap={economico:5,equilibrado:9,alto:12,qhd:12}[quality]??9,night=!!weather.night,wet=!!weather.rain,storm=weather.kind==='storm',water=!!habitat.water,green=!!habitat.green,moist=climate.moisture??0;
  const choices=[];
  if(night&&!storm&&green&&moist>.33)choices.push('firefly','firefly','cricket');
  if(water&&!storm)choices.push('fish',...(night||wet?['frog']:['dragonfly','capybara']), 'fish',...(!night&&!wet?['dragonfly']:[]));
