@@ -34,7 +34,7 @@ export function mountFrame(phase,u,side,size,ground=0){
   const lifted=support?[s*spread*.68,.36,.23,s*spread*.62,.15,.10]:[s*.13,.42,-.10,s*.19,.19,-.22];
   const poses=[standing,planted,lifted,seated,seated];
   const pose=poses[i].map((v,j)=>mix(v,poses[i+1][j]));
-  if(i===2&&!support){const arc=Math.sin(Math.PI*w);pose[1]+=.30*arc;pose[4]+=.42*arc;pose[2]-=.15*arc;pose[5]-=.22*arc;}
+  if(i===2&&!support&&w>0&&w<1){const arc=Math.sin(Math.PI*w);pose[1]+=.30*arc;pose[4]+=.42*arc;pose[2]-=.15*arc;pose[5]-=.22*arc;}
   return {knee:pose.slice(0,3),ankle:pose.slice(3,6)};
  });
  return {position:k.slice(0,3),lean:k[3],grip:k[4],legs};
