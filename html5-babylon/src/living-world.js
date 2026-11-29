@@ -1,0 +1,22 @@
+// Ecological cells are independent of meshes and the existing farm economy.
+// Only disturbances are saved; untouched terrain is deterministic.
+export const GROUND_CELL=4,MAX_GROUND_CELLS=512,GROUND_DAY=7200000;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+export function cellKey(x,z){return Math.floor(x/GROUND_CELL)+':'+Math.floor(z/GROUND_CELL);}
+export function cellCenter(key){const [x,z]=key.split(':').map(Number);return {x:(x+.5)*GROUND_CELL,z:(z+.5)*GROUND_CELL};}
+export function cellRandom(x,z,salt=0){let n=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(salt|0,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
+export function validGroundMap(o){return !!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length<=MAX_GROUND_CELLS&&Object.entries(o).every(([k,v])=>/^-?\d{1,5}:-?\d{1,5}$/.test(k)&&v&&Number.isSafeInteger(v.at)&&v.at>=0&&['grass','wear'].every(n=>Number.isFinite(v[n])&&v[n]>=0&&v[n]<=1));}
+export function groundClimate(w={},season=0,history=[]){const wet=[w,...history].reduce((n,v,i)=>n+(v?.rain?[.38,.18,.08][i]??0:0),0),temp=Number.isFinite(w.temperature)?w.temperature:21;return {moisture:clamp(.24+wet+(season===0?.06:season===2?-.06:0)-(temp>28?.07:0)),growth:[.95,.68,.35,1][season]??.8,heat:clamp((temp-15)/22)};}
+export function groundSample(map,key,now,climate){const [x,z]=key.split(':').map(Number),base=.52+.42*cellRandom(x,z,1),old=map[key],days=old?Math.max(0,now-old.at)/GROUND_DAY:0,wear=old?clamp(old.wear-days*.045):0,grass=old?Math.min(base,old.grass+days*(.22+.8*climate.moisture)*climate.growth):base;return {grass:clamp(grass*(1-.30*wear)),rawGrass:grass,wear,moisture:climate.moisture,flower:cellRandom(x,z,2)>.73&&climate.growth>.5&&grass>.45,soil:climate.moisture>.70?'mud':climate.moisture>.48?'damp':'dry'};}
+export function disturbGround(map,key,now,climate,kind){const q=groundSample(map,key,now,climate);let grass=q.rawGrass,wear=q.wear;if(kind==='cut'){if(grass<.22)return null;grass=.08;}else if(kind==='graze'){if(grass<.15)return null;grass=Math.max(.08,grass-.075);}else if(kind==='step'){wear=clamp(wear+.045);}else return null;return {at:Math.floor(now),grass,wear};}
+export function mergeGround(map,changes){const out={...map,...changes},entries=Object.entries(out);if(entries.length>MAX_GROUND_CELLS){entries.sort((a,b)=>b[1].at-a[1].at||a[0].localeCompare(b[0]));return Object.fromEntries(entries.slice(0,MAX_GROUND_CELLS));}return out;}
+export function visibleEcology(weather={},climate={},habitat={},quality='equilibrado'){
+ const cap={economico:5,equilibrado:9,alto:12}[quality]??9,night=!!weather.night,wet=!!weather.rain,storm=weather.kind==='storm',water=!!habitat.water,green=!!habitat.green,moist=climate.moisture??0;
+ const choices=[];
+ if(night&&!storm&&green&&moist>.33)choices.push('firefly','firefly','cricket');
+ if(water&&!storm)choices.push('fish','fish',...(night||wet?['frog']:['dragonfly','dragonfly']));
+ if(green&&!night&&!wet)choices.push('ant','ladybug','butterfly','ant');
+ if(green&&moist>.48&&!storm)choices.push('worm');
+ return choices.slice(0,cap);
+}
+export function climateDetails(weather,calendar,climate){const hour=calendar.hour+calendar.minute/60,dawn=Math.max(0,1-Math.abs(hour-6)/2),fog=clamp(dawn*(.3+climate.moisture*.65)+(weather.kind==='rain'?.12:weather.kind==='storm'?.20:0)),dew=dawn*climate.moisture;return {fog,dew,flash:weather.kind==='storm'&&calendar.minute%19===0&&cellRandom(calendar.absoluteDay,calendar.hour,calendar.minute)>.42};}

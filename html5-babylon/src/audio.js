@@ -10,7 +10,7 @@ export function ambientMix(weather={}){
 }
 // Original sparse pastoral melody; no sampled or licensed recording.
 export const FARM_MELODY=Object.freeze([60,64,67,72,69,67,64,null,62,65,69,74,72,69,65,null,60,64,67,69,67,64,62,null,55,59,62,67,64,62,60,null]);
-export const ACTION_SOUNDS=Object.freeze({hoe:[142,66,.13,.12,'triangle'],hammer:[290,115,.08,.12,'triangle'],plant:[420,680,.10,.07,'sine'],water:[850,260,.18,.05,'sine'],harvest:[520,780,.15,.08,'triangle'],weed:[260,100,.12,.07,'triangle'],dog:[220,135,.17,.07,'triangle'],cat:[490,260,.25,.055,'sine'],trade:[750,1050,.12,.07,'sine'],chop:[150,58,.18,.11,'triangle'],mine:[680,180,.15,.09,'triangle']});
+export const ACTION_SOUNDS=Object.freeze({hoe:[142,66,.13,.12,'triangle'],hammer:[290,115,.08,.12,'triangle'],plant:[420,680,.10,.07,'sine'],water:[850,260,.18,.05,'sine'],harvest:[520,780,.15,.08,'triangle'],weed:[260,100,.12,.07,'triangle'],dog:[220,135,.17,.07,'triangle'],cat:[490,260,.25,.055,'sine'],trade:[750,1050,.12,.07,'sine'],chop:[150,58,.18,.11,'triangle'],mine:[680,180,.15,.09,'triangle'],stepGrass:[155,80,.065,.025,'triangle'],stepMud:[94,48,.11,.035,'sine']});
 export function createFarmAudio({storage,AudioContext,hidden=()=>false}){
  let settings=audioSettings(null),ctx=null,master=null,musicBus=null,wind=null,rain=null,river=null,clock=0,nextBird=0,musicClock=0,noteIndex=0;const lastSound=new Map();
  try{settings=audioSettings(JSON.parse(storage.getItem(AUDIO_KEY)));}catch{}
@@ -42,6 +42,7 @@ export function createFarmAudio({storage,AudioContext,hidden=()=>false}){
   wind.gain.setTargetAtTime(m.wind,ctx.currentTime,.35);rain.gain.setTargetAtTime(m.rain,ctx.currentTime,.35);river?.gain.setTargetAtTime(settings.ambient?Math.max(0,Math.min(.22,Number(weather.riverGain)||0)):0,ctx.currentTime,.4);
   if(settings.ambient&&settings.volume>0&&!weather.rain&&nextBird>(weather.night?2.8:6)){nextBird=0;if(weather.night)tone(2700,2650,.10,.018);else tone(1800,2600,.16,.025);}
  }
+ function ambientEvent(name){if(name!=='thunder'||!settings.ambient||!settings.volume||!ctx||ctx.state!=='running'||hidden())return false;return tone(54,29,1.25,.095,'triangle');}
  function visibility(){if(hidden()&&ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});}
- return {set,unlock,click,action,tick,visibility,get settings(){return {...settings}},get state(){return ctx?.state||'idle'}};
+ return {set,unlock,click,action,tick,ambientEvent,visibility,get settings(){return {...settings}},get state(){return ctx?.state||'idle'}};
 }
