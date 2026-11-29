@@ -47,14 +47,20 @@ export function scheduleSlotRestart(storage,id,now=Date.now()){
  // Copy the legacy archive once without removing its original bytes.
  if(storage.getItem(SLOT_INDEX)===null){const raw=storage.getItem(ARCHIVE);if(raw!==null&&!readSlot(storage,2))writeVerified(storage,slotKey(2),JSON.stringify({schema:1,world:parse(raw),updated:now}));}
  const old=captureWorld(storage),target=readSlot(storage,id)?.world??emptyWorld();
- writeVerified(storage,SLOT_JOURNAL,JSON.stringify({schema:1,from,to:id,before:old,target,updated:now}));
+ writeVerified(storage,SLOT_JOURNAL,JSON.stringify({schema:1,phase:'prepared',from,to:id,before:old,target,updated:now}));
  return true;
 }
 export function applySlotRestart(storage){
  const raw=storage.getItem(SLOT_JOURNAL);if(raw===null)return false;
  const j=JSON.parse(raw);
- if(j?.schema!==1||!slotId(j.from)||!slotId(j.to)||j.from===j.to||!keysOk(j.before)||!keysOk(j.target)||!Number.isFinite(j.updated)||j.updated<0)throw Error('Troca de slot inválida; dados preservados');
+ if(j?.schema!==1||!['prepared','applying'].includes(j.phase)||!slotId(j.from)||!slotId(j.to)||j.from===j.to||!keysOk(j.before)||!keysOk(j.target)||!Number.isFinite(j.updated)||j.updated<0)throw Error('Troca de slot inválida; dados preservados');
  const current=captureWorld(storage);
+ if(j.phase==='prepared'){
+  // The departing document can finish pagehide saves after scheduling the swap.
+  // Freeze the final outgoing bytes before touching active keys; replay uses them.
+  if(activeSlot(storage)!==j.from)throw Error('Slot ativo mudou; dados preservados');
+  j.before=current;j.phase='applying';writeVerified(storage,SLOT_JOURNAL,JSON.stringify(j));
+ }
  if(WORLD_KEYS.some(k=>current[k]!==j.before[k]&&current[k]!==j.target[k]))throw Error('Conflito de mundo; dados preservados');
  // The outgoing snapshot and journal are durable before any active key changes.
  writeVerified(storage,slotKey(j.from),JSON.stringify({schema:1,world:j.before,updated:j.updated}));
