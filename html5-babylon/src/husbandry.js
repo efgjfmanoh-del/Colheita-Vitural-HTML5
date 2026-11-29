@@ -1,3 +1,4 @@
+import {validHorse} from './horse-travel.js';
 import {REAL_MS_PER_GAME_DAY as DAY} from './world-calendar.js';
 export const SPECIES=Object.freeze({
  chicken:{name:'Galinha',icon:'🐔',price:75,feed:1,water:1,adult:2,product:'egg',yield:2},
@@ -13,7 +14,7 @@ const count=n=>Number.isSafeInteger(n)&&n>=0;
 const stock=()=>Object.fromEntries(Object.keys(PRODUCTS).map(id=>[id,0]));
 const validStock=s=>s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).length===Object.keys(PRODUCTS).length&&Object.keys(PRODUCTS).every(k=>count(s[k]));
 export const freshHusbandry=()=>({schema:1,next:1,feed:0,water:0,last:0,animals:[],pending:stock(),products:stock()});
-export function validHusbandry(s){return s?.schema===1&&count(s.next)&&s.next>0&&count(s.last)&&count(s.feed)&&s.feed<=MAX_SUPPLY&&count(s.water)&&s.water<=MAX_SUPPLY&&validStock(s.pending)&&validStock(s.products)&&Array.isArray(s.animals)&&s.animals.length<=MAX_ANIMALS&&new Set(s.animals.map(a=>a?.id)).size===s.animals.length&&s.animals.every(a=>a&&count(a.id)&&a.id>0&&a.id<s.next&&Object.hasOwn(SPECIES,a.species)&&count(a.age)&&a.age<=9999&&count(a.condition)&&a.condition<=100&&(a.bredAt===undefined||count(a.bredAt))&&(a.penId===undefined||typeof a.penId==='string'&&/^extra-[1-5]$/.test(a.penId)));}
+export function validHusbandry(s){return s?.schema===1&&count(s.next)&&s.next>0&&count(s.last)&&count(s.feed)&&s.feed<=MAX_SUPPLY&&count(s.water)&&s.water<=MAX_SUPPLY&&validStock(s.pending)&&validStock(s.products)&&Array.isArray(s.animals)&&s.animals.length<=MAX_ANIMALS&&new Set(s.animals.map(a=>a?.id)).size===s.animals.length&&s.animals.every(a=>a&&count(a.id)&&a.id>0&&a.id<s.next&&Object.hasOwn(SPECIES,a.species)&&count(a.age)&&a.age<=9999&&count(a.condition)&&a.condition<=100&&(a.travel===undefined||a.species==='horse'&&validHorse(a.travel))&&(a.bredAt===undefined||count(a.bredAt))&&(a.penId===undefined||typeof a.penId==='string'&&/^extra-[1-5]$/.test(a.penId)));}
 export function settleHusbandry(s,now){
  if(!validHusbandry(s)||!count(now))return null;const days=Math.max(0,Math.floor((now-s.last)/DAY));if(!days)return s;
  const n=JSON.parse(JSON.stringify(s));n.last+=days*DAY;
