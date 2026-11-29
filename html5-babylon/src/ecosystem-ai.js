@@ -45,3 +45,17 @@ export function findRoute(start,goal,neighbors,distance,key,budget=2800){
   for(const n of neighbors(c.node)){const nk=key(n),g=c.g+distance(c.node,n);if(g>=(best.get(nk)??Infinity))continue;best.set(nk,g);push({node:n,g,f:g+distance(n,goal),prev:c});}
  }return null;
 }
+
+// Cooperative A* for staff; other agents retain the original synchronous planner.
+export function* findRouteSteps(start,goal,neighbors,distance,key,budget=2800){
+ let serial=0;const target=key(goal),heap=[],best=new Map([[key(start),0]]);
+ const less=(a,b)=>a.f<b.f||a.f===b.f&&a.serial<b.serial;
+ function push(v){v.serial=serial++;let i=heap.length;heap.push(v);while(i>0){const p=(i-1)>>1;if(!less(v,heap[p]))break;heap[i]=heap[p];i=p;}heap[i]=v;}
+ function pop(){const first=heap[0],tail=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let c=i*2+1;if(c+1<heap.length&&less(heap[c+1],heap[c]))c++;if(!less(heap[c],tail))break;heap[i]=heap[c];i=c;}heap[i]=tail;}return first;}
+ push({node:start,g:0,f:distance(start,goal),prev:null});
+ for(let iter=0;heap.length&&iter<budget;iter++){
+  yield;const c=pop(),k=key(c.node);if(c.g!==best.get(k))continue;
+  if(k===target){const route=[];for(let n=c;n;n=n.prev)route.push(n.node);return route.reverse();}
+  for(const n of neighbors(c.node)){yield;if(!n)continue;const nk=key(n),g=c.g+distance(c.node,n);if(g>=(best.get(nk)??Infinity))continue;best.set(nk,g);push({node:n,g,f:g+distance(n,goal),prev:c});}
+ }return null;
+}

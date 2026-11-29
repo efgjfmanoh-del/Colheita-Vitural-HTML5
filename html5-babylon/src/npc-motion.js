@@ -1,3 +1,4 @@
+import {findRouteSteps} from './ecosystem-ai.js';
 // Lightweight horizontal capsule approximation. Separation only permits escaping an existing overlap.
 export const NPC_RADIUS=.25,PLAYER_RADIUS=.26;
 export function bodyContact(next,from,other,radius=.51){
@@ -34,3 +35,13 @@ for(const curve of curves){let last=null;for(let i=0;i<curve.length;i++){const p
 for(const n of nodes)for(const o of near(n,2.6))link(n,o);
 return {nodes,near};}
 export function routeOnRoads(network,start,goal,clear,findRoute,edgeCache=new Map()){const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),anchors=p=>network.near(p,10).sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,14).filter(n=>walkableSegment(p,n,clear)).slice(0,4);const a=anchors(start),b=anchors(goal);if(!a.length||!b.length)return null;const origin={...start,id:-1},target={...goal,id:-2},ends=new Set(b);const neighbors=n=>{if(n===origin)return a;if(n===target)return [];const out=[];for(const o of n.edges){const k=n.id<o.id?n.id+':'+o.id:o.id+':'+n.id;if(!edgeCache.has(k))edgeCache.set(k,walkableSegment(n,o,clear));if(edgeCache.get(k))out.push(o);}if(ends.has(n))out.push(target);return out;};const path=findRoute(origin,target,neighbors,dist,n=>String(n.id),2200);return path?.slice(1).map(n=>({x:n.x,z:n.z}))??null;}
+
+export function* routeOnRoadsSteps(network,start,goal,clear,edgeCache=new Map()){
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ function* anchors(p){const out=[];for(const n of network.near(p,10).sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,14)){yield;if(walkableSegment(p,n,clear)){out.push(n);if(out.length===4)break;}}return out;}
+ const a=yield* anchors(start),b=yield* anchors(goal);if(!a.length||!b.length)return null;
+ const origin={...start,id:-1},target={...goal,id:-2},ends=new Set(b);
+ function* neighbors(n){if(n===origin){yield* a;return;}if(n===target)return;for(const o of n.edges){const k=n.id<o.id?n.id+':'+o.id:o.id+':'+n.id;if(!edgeCache.has(k))edgeCache.set(k,walkableSegment(n,o,clear));yield edgeCache.get(k)?o:null;}if(ends.has(n))yield target;}
+ const path=yield* findRouteSteps(origin,target,neighbors,dist,n=>String(n.id),2200);return path?.slice(1).map(n=>({x:n.x,z:n.z}))??null;
+}
+export function advanceRouteSlice(job,now,budgetMs=3,maxSteps=96){const start=now();let step,count=0;do{step=job.next();count++;if(step.done)return {done:true,value:step.value,count};}while(count<maxSteps&&now()-start<budgetMs);return {done:false,count};}
