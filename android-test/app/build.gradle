@@ -8,8 +8,8 @@ android {
         applicationId 'br.com.colheitavitural.html5.qa'
         minSdk 24
         targetSdk 35
-        versionCode 220
-        versionName '0.2.20'
+        versionCode 221
+        versionName '0.2.21'
     }
     buildTypes { debug { minifyEnabled false } }
     compileOptions {
