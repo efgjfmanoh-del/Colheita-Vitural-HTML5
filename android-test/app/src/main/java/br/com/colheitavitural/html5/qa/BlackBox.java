@@ -20,7 +20,7 @@ final class BlackBox {
     private final ScheduledExecutorService io=Executors.newSingleThreadScheduledExecutor();
     private final AtomicLong beat=new AtomicLong(SystemClock.elapsedRealtime());
     private final AtomicInteger queued=new AtomicInteger(), dropped=new AtomicInteger();
-    private long pssAt=0; private int lastPss=0;
+    private long pssAt=0; private long lastPss=0;
     private volatile boolean foreground=false, stalled=false;
     private final Thread.UncaughtExceptionHandler prior;
     private final Thread.UncaughtExceptionHandler crashHandler;
