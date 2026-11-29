@@ -11,3 +11,7 @@ export function localReply(spec,routine,relation){return ((relation?.affinity??0
 // Keep routine destinations until arrival, then rotate after a dwell interval.
 // Blocked destinations are not retried every frame; never choose an unchecked fallback.
 export function residentGoal(choices,position,cursor,clear){if(!choices.length)return {goal:null,cursor:0};const start=((Math.trunc(cursor)||0)%choices.length+choices.length)%choices.length;for(let i=0;i<choices.length;i++){const index=(start+i)%choices.length,q=choices[index];if(clear(q.x,q.z))return {goal:q,cursor:(index+1)%choices.length};}return {goal:null,cursor:start};}
+
+// Local pedestrian corridor from the exterior boundary to the meeting point.
+// Keep it inside the reserved settlement footprint; never bridge water implicitly.
+export function communityAccess(x,z,size,clear,height){const start=z-size-.5,end=z-1.5,half=.48,steps=Math.ceil((end-start)/.35),rows=[];if(!Number.isFinite(steps)||steps<1||steps>40)return null;for(let i=0;i<=steps;i++){const zz=start+(end-start)*i/steps,points=[x-half,x,x+half].map(xx=>({x:xx,z:zz,y:height(xx,zz)}));if(points.some(p=>!Number.isFinite(p.y)||!clear(p.x,p.z))||Math.max(...points.map(p=>p.y))-Math.min(...points.map(p=>p.y))>.22)return null;if(i&&points.some((p,j)=>Math.abs(p.y-rows[i-1][j].y)>.22))return null;rows.push(points);}return rows;}
