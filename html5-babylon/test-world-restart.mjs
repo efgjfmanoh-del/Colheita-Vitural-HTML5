@@ -10,7 +10,7 @@ import {worldSlots,scheduleSlotRestart,applySlotRestart,SLOT_JOURNAL} from './sr
 test('four independent worlds preserve legacy archive, exact bytes and preferences',()=>{
  const s=store(),first=captureWorld(s);scheduleWorldRestart(s,'new');applyWorldRestart(s);s.setItem('cv.wheat.v1','{"coins":2}');const second=captureWorld(s);
  assert.equal(worldSlots(s).filter(x=>x.occupied).length,2);
- scheduleSlotRestart(s,3,10);applySlotRestart(s);assert(WORLD_KEYS.every(k=>s.getItem(k)===null));s.setItem('cv.wheat.v1','{"coins":3}');const third=captureWorld(s);
+ scheduleSlotRestart(s,3,10);applySlotRestart(s);assert(WORLD_KEYS.filter(k=>k!=='cv.wheat.v1').every(k=>s.getItem(k)===null));assert.equal(JSON.parse(s.getItem('cv.wheat.v1')).starter,true);s.setItem('cv.wheat.v1','{"coins":3}');const third=captureWorld(s);
  scheduleSlotRestart(s,2,20);applySlotRestart(s);assert.deepEqual(captureWorld(s),first);
  scheduleSlotRestart(s,1,30);applySlotRestart(s);assert.deepEqual(captureWorld(s),second);
  scheduleSlotRestart(s,3,40);applySlotRestart(s);assert.deepEqual(captureWorld(s),third);assert.equal(s.getItem('unrelated'),'keep');
@@ -20,3 +20,6 @@ test('slot journal remains recoverable after partial key failure',()=>{
 });
 
 test('slot switching includes final pagehide writes before durable application',()=>{const s=store();scheduleSlotRestart(s,3,10);s.setItem('cv.worldCalendar.v1','{"late":true}');s.setItem('cv.pets.v1','{"name":"Late"}');const latest=captureWorld(s);applySlotRestart(s);scheduleSlotRestart(s,1,11);applySlotRestart(s);assert.deepEqual(captureWorld(s),latest);});
+
+import {deleteWorldSlot} from './src/world-restart.js';
+test('delete only inactive slots, retain legacy original and global settings',()=>{const s=store();scheduleSlotRestart(s,2,1);applySlotRestart(s);assert.throws(()=>deleteWorldSlot(s,2));assert(deleteWorldSlot(s,1));assert(!worldSlots(s)[0].occupied);assert.equal(s.getItem('cv.audio.v1'),'{"volume":20}');});

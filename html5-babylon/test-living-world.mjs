@@ -17,3 +17,5 @@ test('movement scan is rate limited and grass cutting has windup and impact',()=
 test('unchanged ecological matrices avoid GPU upload and removed instances are zeroed once',()=>{const b=new Float32Array(32);assert(writeEcologyMatrix(b,0,1,2,3,.8,.5,.7,.1,.2));assert(!writeEcologyMatrix(b,0,1,2,3,.8,.5,.7,.1,.2));assert.equal(b[4],Math.fround(.05));assert.equal(b[6],Math.fround(.1));assert.equal(b[12],1);assert.equal(b[15],1);assert(writeEcologyMatrix(b,0,0,0,0,0,0,0));assert(!writeEcologyMatrix(b,0,0,0,0,0,0,0));assert.equal(b[5],0);assert.equal(b[12],0);assert.equal(b[16],0);});
 
 test('QHD preserves the high-definition ecology population budget',()=>{const w={night:false,rain:false},c={moisture:.7},h={water:true,green:true};assert.deepEqual(visibleEcology(w,c,h,'qhd'),visibleEcology(w,c,h,'alto'));});
+
+test('rodent and rabbit select real woodland, never road or buildings',()=>{const s={x:10,z:0,clear:true,woodland:true,bank:4};for(const kind of ['rodent','rabbit']){assert(mammalHabitat(kind,s));assert(!mammalHabitat(kind,{...s,built:true}));assert(!mammalHabitat(kind,{...s,road:true}));assert.equal(mammalHome(kind,[s],{x:0,z:0}),s);}});

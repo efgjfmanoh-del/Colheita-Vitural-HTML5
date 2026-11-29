@@ -16,7 +16,7 @@ export function visibleEcology(weather={},climate={},habitat={},quality='equilib
  if(night&&!storm&&green&&moist>.33)choices.push('firefly','firefly','cricket');
  if(water&&!storm)choices.push('fish',...(night||wet?['frog']:['dragonfly','capybara']), 'fish',...(!night&&!wet?['dragonfly']:[]));
  if(green&&!night&&!wet)choices.push('ant','ladybug','butterfly','ant');
- if(green&&moist>.48&&!storm)choices.push('worm');if(green&&night&&!storm)choices.push('armadillo');
+ if(green&&moist>.48&&!storm)choices.push('worm');if(green&&night&&!storm)choices.push('armadillo','rodent');if(green&&!night&&!wet&&!storm)choices.push('rabbit');
  return choices.slice(0,cap);
 }
 export function climateDetails(weather,calendar,climate){const hour=calendar.hour+calendar.minute/60,dawn=Math.max(0,1-Math.abs(hour-6)/2),fog=clamp(dawn*(.3+climate.moisture*.65)+(weather.kind==='rain'?.12:weather.kind==='storm'?.20:0)),dew=dawn*climate.moisture;return {fog,dew,flash:weather.kind==='storm'&&calendar.minute%19===0&&cellRandom(calendar.absoluteDay,calendar.hour,calendar.minute)>.42};}
@@ -34,7 +34,7 @@ export function shelterTarget(pen,origin,id,clear){const width=pen.id==='barn'?7
 export function seasonalLitter(season,wind,moisture){return {leaves:clamp(([.25,.90,.42,.18][season]??.3)+wind*.035),dew:clamp(moisture),drift:clamp(wind/10)};}
 
 // Mammals use stable world-space territories, not player-relative spawn points.
-export function mammalHabitat(kind,site){if(!site||!site.clear||site.built||site.road)return false;return kind==='capybara'?site.bank>=.65&&site.bank<=3:kind==='armadillo'?site.woodland&&site.bank>2:false;}
+export function mammalHabitat(kind,site){if(!site||!site.clear||site.built||site.road)return false;return kind==='capybara'?site.bank>=.65&&site.bank<=3:kind==='armadillo'?site.woodland&&site.bank>2:kind==='rodent'?site.woodland&&site.bank>1:kind==='rabbit'?site.woodland&&site.bank>2:false;}
 export function mammalHome(kind,sites,player,previous){const dist=p=>Math.hypot(p.x-player.x,p.z-player.z);if(previous&&mammalHabitat(kind,previous)&&dist(previous)<=24)return previous;return sites.filter(s=>mammalHabitat(kind,s)&&dist(s)>=8&&dist(s)<=20).sort((a,b)=>a.x-b.x||a.z-b.z)[0]??null;}
 export function ecologyScanDue(forced,ready,remaining,changed,since){return forced||!ready||remaining<=0||(changed&&since>=.65);}
 export function grassCutFrame(age){const t=Math.max(0,Math.min(1,age/.9)),swing=(1-Math.cos(t*Math.PI*2))/2;return {swing,impact:t>=.5,done:t>=1};}

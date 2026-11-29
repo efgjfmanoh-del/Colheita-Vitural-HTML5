@@ -9,6 +9,9 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicInteger;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 
 // A native recorder remains responsive even when the WebView renderer stops.
 final class BlackBox {
@@ -16,6 +19,8 @@ final class BlackBox {
     private final File active, previous;
     private final ScheduledExecutorService io=Executors.newSingleThreadScheduledExecutor();
     private final AtomicLong beat=new AtomicLong(SystemClock.elapsedRealtime());
+    private final AtomicInteger queued=new AtomicInteger(), dropped=new AtomicInteger();
+    private long pssAt=0; private int lastPss=0;
     private volatile boolean foreground=false, stalled=false;
     private final Thread.UncaughtExceptionHandler prior;
     private final Thread.UncaughtExceptionHandler crashHandler;
@@ -26,12 +31,13 @@ final class BlackBox {
         crashHandler=(thread,error)->{try{JSONObject j=new JSONObject();j.put("class",error.getClass().getName());j.put("message",String.valueOf(error.getMessage()).substring(0,Math.min(240,String.valueOf(error.getMessage()).length())));write("native-crash",j,true);}catch(Exception ignored){}finally{if(prior!=null)prior.uncaughtException(thread,error);else{android.os.Process.killProcess(android.os.Process.myPid());}}};
         Thread.setDefaultUncaughtExceptionHandler(crashHandler);
         JSONObject meta=new JSONObject();try{meta.put("sdk",Build.VERSION.SDK_INT);meta.put("model",Build.MODEL);meta.put("version",context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName);}catch(Exception ignored){}
-        event("session-start",meta);
+        recordPreviousExit(context);event("session-start",meta);
         io.scheduleWithFixedDelay(()->{try{if(foreground&&SystemClock.elapsedRealtime()-beat.get()>TIMEOUT&&!stalled){stalled=true;JSONObject j=new JSONObject();j.put("heartbeatAgeMs",SystemClock.elapsedRealtime()-beat.get());write("webview-heartbeat-timeout",j,true);}}catch(Exception ignored){}},2,2,TimeUnit.SECONDS);
     }
+    private void recordPreviousExit(Context context){if(Build.VERSION.SDK_INT<30)return;try{ActivityManager am=(ActivityManager)context.getSystemService(Context.ACTIVITY_SERVICE);if(am==null)return;android.content.SharedPreferences prefs=context.getSharedPreferences("diagnostic-exit",Context.MODE_PRIVATE);long last=prefs.getLong("last",0);for(ApplicationExitInfo e:am.getHistoricalProcessExitReasons(null,0,1)){if(e.getTimestamp()<=last)continue;JSONObject j=new JSONObject();j.put("timestamp",e.getTimestamp());j.put("reason",e.getReason());j.put("status",e.getStatus());j.put("pssKb",e.getPss());write("previous-process-exit",j,true);prefs.edit().putLong("last",e.getTimestamp()).apply();}}catch(Exception ignored){}}
     void foreground(boolean value){foreground=value;beat.set(SystemClock.elapsedRealtime());stalled=false;event(value?"resume":"pause",new JSONObject());}
     void sample(String raw){if(raw==null||raw.length()>32768)return;beat.set(SystemClock.elapsedRealtime());try{JSONObject j=new JSONObject(raw);if(j.optInt("schema")!=1)return;if(stalled){stalled=false;event("heartbeat-recovered",new JSONObject());}event("web-sample",j);}catch(Exception ignored){}}
-    void event(String type,JSONObject data){try{io.execute(()->{try{if("web-sample".equals(type)){data.put("nativePssKb",Debug.getPss());data.put("javaUsedBytes",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());}write(type,data,false);}catch(Exception ignored){}});}catch(RejectedExecutionException ignored){}}
+    void event(String type,JSONObject data){if(queued.incrementAndGet()>48){queued.decrementAndGet();dropped.incrementAndGet();return;}try{io.execute(()->{try{if("web-sample".equals(type)){long now=SystemClock.elapsedRealtime();if(now-pssAt>=10000||pssAt==0){lastPss=Debug.getPss();pssAt=now;}data.put("nativePssKb",lastPss);data.put("nativePssAgeMs",now-pssAt);data.put("javaUsedBytes",Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());data.put("nativeDropped",dropped.getAndSet(0));}write(type,data,false);}catch(Exception ignored){}finally{queued.decrementAndGet();}});}catch(RejectedExecutionException ignored){queued.decrementAndGet();}}
     synchronized void write(String type,JSONObject data,boolean sync)throws Exception{
         JSONObject row=new JSONObject();row.put("at",System.currentTimeMillis());row.put("type",type);row.put("data",data);
         byte[] bytes=(row.toString()+"\n").getBytes(StandardCharsets.UTF_8);
