@@ -1,3 +1,4 @@
+import {settleCareer} from './career.js';
 import {record,hasPerk} from './progression.js';
 import {CROP_CALENDAR} from './world-calendar.js';
 // Prices for the three original shared species are preserved; rice is new.
@@ -21,7 +22,7 @@ export function tradeFarm(state,id,action,quantity){
  const next=JSON.parse(JSON.stringify(state));next.coins=q.coins;
  if(id==='wheat'){if(action==='buy')next.seeds+=quantity;else next.grain-=quantity;}
  else{if(action==='buy')next.stocks[id].seeds+=quantity;else next.stocks[id].grain-=quantity;}
- if(action==='sell'&&next.progress)record(next.progress,'sell',{units:quantity,value:q.total});
+ if(action==='sell'&&next.progress){record(next.progress,'sell',{units:quantity,value:q.total});settleCareer(next);}
  return {...q,next};
 }
 // Persist stock and currency in one authoritative save, before touching live state.

@@ -47,8 +47,8 @@ export function offers(p,now=Date.now()){
 }
 export function expire(p,now){p.lastReal=Math.max(p.lastReal,now);for(const [id,m] of Object.entries(p.missions))if(m.end<=p.lastReal&&(m.done<m.target||m.claimed))delete p.missions[id];for(const [k,v] of Object.entries(p.seen))if(v<p.lastReal-32*86400000)delete p.seen[k];}
 export function accept(p,id,now=Date.now()){expire(p,now);if(p.missions[id])return false;const m=offers(p,now).find(x=>x.id===id);if(!m||Object.keys(p.missions).length>=45)return false;p.missions[id]=m;return true;}
-export function record(p,event,{now=Date.now(),units=1,key='',species='',value=0,quality=''}={}){
- if(!EVENTS[event]||!count(units)||units===0)return false;expire(p,now);const day=dateKey(new Date(p.lastReal)),dedup=key?event+':'+day+':'+key:'';
+export function record(p,event,{now=Date.now(),units=1,key='',species='',value=0,quality='',gameDay=null}={}){
+ if(!EVENTS[event]||!count(units)||units===0)return false;expire(p,now);const day=dateKey(new Date(p.lastReal)),dedup=key?event+':'+(Number.isSafeInteger(gameDay)&&gameDay>=0?'rural-'+gameDay:day)+':'+key:'';
  if(dedup&&Object.hasOwn(p.seen,dedup))return false;if(dedup)p.seen[dedup]=p.lastReal;
  const [skill,amount]=EVENTS[event],gain=Math.min(1000,Math.ceil(amount*(event==='sell'?Math.min(units,20):1)*(event==='build'&&hasPerk(p,'oficio')?1.2:1)));
  if(!count(p.xp+gain)||!count(p.skills[skill]+gain))return false;
