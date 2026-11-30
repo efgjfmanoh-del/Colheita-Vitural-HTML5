@@ -1,10 +1,10 @@
 {
   "package": "br.com.colheitavitural.html5.qa",
-  "versionCode": 236,
-  "versionName": "0.2.36",
+  "versionCode": 237,
+  "versionName": "0.2.37",
   "file": "ColheitaVitural-QA.apk",
-  "size": 5379937,
-  "sha256": "ab9731ba6fa8514f9cdf7993f68388e8f1182edf25772f883d194cc7a11e180c",
+  "size": 5396321,
+  "sha256": "44a8536100928feb50fc7d7036809eefbf61db548b7836e46e20519bd489be19",
   "certificateSha256": "fdefa3921fb2e0010e5f4a677589a7f8f8a450738626caab4c97dc7ad25f6f21",
-  "tag": "qa-v236"
+  "tag": "qa-v237"
 }
