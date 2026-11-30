@@ -675,12 +675,11 @@ try{const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:
    await slotPage.locator('#title-continue').click();await slotPage.screenshot({path:'qa/new-world-slot.png'});
    // Exercise the actual construction menu and confirmation, not a direct save write.
    await slotPage.evaluate(()=>{const q=cvQA;q.wheatState.nature.wood=20;q.wheatState.nature.stone=20;if(!q.openBuild())throw Error('construction menu unavailable');});
-   await slotPage.locator('#modular-open').click();
+   await slotPage.locator('#modular-open').click();await slotPage.locator('#construction-subcategories button').filter({hasText:'Fundações'}).click();await slotPage.locator('#construction-cards .construction-card>button:first-child').filter({hasText:'Fundação de pedra'}).click();
    const findSite=async()=>slotPage.evaluate(()=>{const q=cvQA,a=q.avatar.position;for(let radius=2;radius<=7;radius+=.5)for(let i=0;i<24;i++){q.build.x=a.x+radius*Math.cos(i*Math.PI/12);q.build.z=a.z+radius*Math.sin(i*Math.PI/12);if(q.currentModular()){q.refreshBuild();return {x:q.build.x,z:q.build.z};}}throw Error('No valid modular placement near player');});
    await findSite();await slotPage.locator('#build-confirm').click();
    const foundation=await slotPage.evaluate(()=>{const q=cvQA,p=q.modularPieces.at(-1);return {p,mesh:q.modularMeshes.has(p.id),stone:q.wheatState.nature.stone};});assert(foundation.mesh&&foundation.p.kind==='foundation'&&foundation.stone===18);
-   await slotPage.locator('#modular-groups button').filter({hasText:'Estrutura'}).click();
-   await slotPage.locator('#modular-parts button').filter({hasText:'Coluna de madeira'}).click();
+   await slotPage.locator('#modular-open').click();await slotPage.locator('#construction-subcategories button').filter({hasText:'Estrutura e andares'}).click();await slotPage.locator('#construction-cards .construction-card>button:first-child').filter({hasText:'Coluna de madeira'}).click();
    await slotPage.locator('#modular-catalog button').filter({hasText:'Altura: solo'}).click();
    await slotPage.evaluate(p=>{const q=cvQA;q.build.x=p.x;q.build.z=p.z;q.refreshBuild();},foundation.p);
    await slotPage.locator('#build-confirm').click();
