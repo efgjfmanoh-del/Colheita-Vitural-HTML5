@@ -15,7 +15,7 @@ import android.app.ApplicationExitInfo;
 
 // A native recorder remains responsive even when the WebView renderer stops.
 final class BlackBox {
-    private static final long LIMIT=512*1024, TIMEOUT=8000;
+    private static final long LIMIT=2*1024*1024, TIMEOUT=8000;
     private final File active, previous;
     private final ScheduledExecutorService io=Executors.newSingleThreadScheduledExecutor();
     private final AtomicLong beat=new AtomicLong(SystemClock.elapsedRealtime());
@@ -46,7 +46,7 @@ final class BlackBox {
         try(FileOutputStream out=new FileOutputStream(active,true)){out.write(bytes);if(sync)out.getFD().sync();}
     }
     void rendererGone(boolean crash,int priority){try{JSONObject j=new JSONObject();j.put("didCrash",crash);j.put("priorityAtExit",priority);write("renderer-gone",j,true);}catch(Exception ignored){}}
-    void export(android.content.ContentResolver resolver,android.net.Uri uri,String fallback,java.util.function.Consumer<String> complete){
+    void export(android.content.ContentResolver resolver,android.net.Uri uri,String fallback,String format,java.util.function.Consumer<String> complete){
         try{io.execute(()->{try{
             ByteArrayOutputStream snapshot=new ByteArrayOutputStream();
             synchronized(this){for(File f:new File[]{previous,active})if(f.isFile())try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)snapshot.write(b,0,n);}}
@@ -55,7 +55,7 @@ final class BlackBox {
                 for(String line:fallback.split("\\n")){if(line.isEmpty())continue;JSONObject row=new JSONObject(line);if("web-fallback".equals(row.optString("type"))&&row.optJSONObject("data")!=null)snapshot.write((row.toString()+"\n").getBytes(StandardCharsets.UTF_8));}
             }
             if(snapshot.size()==0)throw new IOException("Nenhum registro disponível");
-            byte[] bytes=snapshot.toByteArray();
+            byte[] bytes=snapshot.toByteArray();if("json".equals(format)){org.json.JSONArray rows=new org.json.JSONArray();for(String line:new String(bytes,StandardCharsets.UTF_8).split("\\n")){if(line.isEmpty())continue;try{rows.put(new JSONObject(line));}catch(Exception ignored){}}JSONObject report=new JSONObject();report.put("schema",2);report.put("title","EFG Black Box Game");report.put("records",rows);bytes=report.toString().getBytes(StandardCharsets.UTF_8);}
             try(OutputStream out=resolver.openOutputStream(uri,"wt")){if(out==null)throw new IOException("Destino indisponível");out.write(bytes);out.flush();}
             int total=0;try(InputStream in=resolver.openInputStream(uri)){if(in==null)throw new IOException("Não foi possível conferir o arquivo");byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)total+=n;}
             if(total!=bytes.length)throw new IOException("Arquivo incompleto: "+total+" / "+bytes.length+" bytes");

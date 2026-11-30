@@ -23,7 +23,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private volatile UpdateCenter updates;
     private BlackBox blackBox;
-    private String diagnosticFallback="";
+    private String diagnosticFallback="",diagnosticFormat="log";
     private static final int EXPORT_DIAGNOSTIC=741;
 
     @Override public void onCreate(Bundle state) {
@@ -74,13 +74,14 @@ public final class MainActivity extends Activity {
 
     public final class LocalUpdates {
         @android.webkit.JavascriptInterface public void recordDiagnostic(String payload){if(blackBox!=null)blackBox.sample(payload);}
-        @android.webkit.JavascriptInterface public void exportDiagnostic(String fallback){runOnUiThread(()->{diagnosticFallback=fallback==null?"":fallback;chooseDiagnosticFile();});}
+        @android.webkit.JavascriptInterface public void exportDiagnosticFormat(String fallback,String format){runOnUiThread(()->{diagnosticFallback=fallback==null?"":fallback;diagnosticFormat="json".equals(format)?"json":"txt".equals(format)?"txt":"log";chooseDiagnosticFile();});}
+        @android.webkit.JavascriptInterface public void exportDiagnostic(String fallback){runOnUiThread(()->{diagnosticFallback=fallback==null?"":fallback;diagnosticFormat="log";chooseDiagnosticFile();});}
         @android.webkit.JavascriptInterface public void openUpdates(){runOnUiThread(()->{if(updates!=null)updates.show();});}
         @android.webkit.JavascriptInterface public String updateStatus(){UpdateCenter center=updates;return center==null?"{\"text\":\"0.2.3\",\"available\":false}":center.menuState;}
     }
 
-    private void chooseDiagnosticFile(){android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);i.addCategory(android.content.Intent.CATEGORY_OPENABLE);i.setType("application/x-ndjson");i.putExtra(android.content.Intent.EXTRA_TITLE,"Colheita-Caixa-Preta.ndjson");try{startActivityForResult(i,EXPORT_DIAGNOSTIC);}catch(Exception e){android.widget.Toast.makeText(this,"Não foi possível abrir o seletor de arquivos",android.widget.Toast.LENGTH_LONG).show();}}
-    @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);if(request==EXPORT_DIAGNOSTIC&&result==RESULT_OK&&data!=null&&data.getData()!=null&&blackBox!=null){String fallback=diagnosticFallback;diagnosticFallback="";blackBox.export(getContentResolver(),data.getData(),fallback,message->runOnUiThread(()->android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show()));}else if(request==EXPORT_DIAGNOSTIC)diagnosticFallback="";}
+    private void chooseDiagnosticFile(){android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);i.addCategory(android.content.Intent.CATEGORY_OPENABLE);i.setType("json".equals(diagnosticFormat)?"application/json":"text/plain");i.putExtra(android.content.Intent.EXTRA_TITLE,"Colheita-Caixa-Preta."+diagnosticFormat);try{startActivityForResult(i,EXPORT_DIAGNOSTIC);}catch(Exception e){android.widget.Toast.makeText(this,"Não foi possível abrir o seletor de arquivos",android.widget.Toast.LENGTH_LONG).show();}}
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);if(request==EXPORT_DIAGNOSTIC&&result==RESULT_OK&&data!=null&&data.getData()!=null&&blackBox!=null){String fallback=diagnosticFallback;diagnosticFallback="";blackBox.export(getContentResolver(),data.getData(),fallback,diagnosticFormat,message->runOnUiThread(()->android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show()));}else if(request==EXPORT_DIAGNOSTIC)diagnosticFallback="";}
     private static WebResourceResponse notFound() {
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
             Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));

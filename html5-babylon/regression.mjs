@@ -690,6 +690,7 @@ try{const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:
    await slotPage.evaluate(p=>{cvQA.build.x=p.x+.35;cvQA.build.z=p.z;cvQA.refreshBuild();},foundation.p);
    await slotPage.locator('#build-confirm').click();const moved=await slotPage.evaluate(()=>({p:cvQA.modularPieces.at(-1),wood:cvQA.wheatState.nature.wood,mesh:cvQA.modularMeshes.get(cvQA.modularPieces.at(-1).id).position.x}));assert.equal(moved.p.id,stacked.p.id);assert.equal(moved.wood,18);assert(Math.abs(moved.p.x-foundation.p.x-.35)<1e-6&&Math.abs(moved.mesh-moved.p.x)<1e-6);
    await slotPage.screenshot({path:'qa/construcao-modular-ui.png'});await slotPage.locator('#build-close').click();
+   const trail=await slotPage.evaluate(()=>{cvQA.gameTrail.mark('qa-marker');const report=cvQA.flushBlackBox(true);return {schema:report.schema,trail:report.trail,world:report.state.world,marker:cvQA.gameTrail.recent().at(-1)};});assert.equal(trail.schema,1);assert.equal(trail.trail.schema,2);assert(trail.world.counts.pieces>=2);assert.equal(trail.marker.type,'manual-marker');console.log('PASS diagnostic timeline and real construction state');
    console.log('PASS modular UI, material debit, real meshes, stacked support and cached preview',JSON.stringify({foundation,stacked}));
 
    await slotPage.reload();await slotPage.waitForFunction(()=>window.cvQA?.ready&&cvQA.renderHealth.frames>0,{},{timeout:120000});
