@@ -54,3 +54,37 @@ export function warehouseReady(pieces,sign){if(sign?.kind!=='warehouseSign')retu
 export const MODULAR_PALETTE=Object.freeze({natural:null,terracotta:'#c86b44',slate:'#98a19c',lime:'#ece8da',moss:'#6d945c',barn_red:'#ad443c',thatch:'#dfc06b'});
 export function paintModular(state,id,color){const s=state.modular;if(!Object.hasOwn(MODULAR_PALETTE,color)||!validModular(s)||!s.pieces.some(p=>p.id===id))return null;return {...state,modular:{...s,pieces:s.pieces.map(p=>{if(p.id!==id)return p;const n={...p};if(color==='natural')delete n.color;else n.color=color;return n;})}};}
 export function searchParts(query='',group='Todos',favorites=[]){const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();const q=normalize(String(query));return Object.entries(PARTS).filter(([id,d])=>(group==='Todos'||group==='Favoritos'&&favorites.includes(id)||d.group===group)&&normalize(d.name+' '+d.group).includes(q));}
+
+// Editor operations: keep legacy IDs, sizes, costs and the schema 1 contract.
+export function snapPosition(pieces,kind,x,z,yaw,mode='free',exclude=null){
+ if(!Object.hasOwn(PARTS,kind)||![x,z,yaw].every(Number.isFinite))return null;
+ if(mode==='free')return {x,z,yaw};
+ const grid={x:Math.round(x*4)/4,z:Math.round(z*4)/4,yaw};
+ if(mode!=='smart')return grid;
+ const [w,,d]=PARTS[kind].size;let best=null,dist=.55;
+ for(const p of pieces){if(p.id===exclude||!PARTS[p.kind]||Math.hypot(x-p.x,z-p.z)>5)continue;const [pw,,pd]=PARTS[p.kind].size,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+ const offsets=[[0,0],[(pw+w)/2,0],[-(pw+w)/2,0],[0,(pd+d)/2],[0,-(pd+d)/2]];
+ // Only change position; the user's selected rotation is never overridden.
+ const aligned=Math.abs(Math.sin(yaw-p.yaw))<.01;
+ if(!aligned)offsets.splice(1);
+ for(const [u,v] of offsets){const nx=p.x+u*c+v*s,nz=p.z-u*s+v*c,n=Math.hypot(x-nx,z-nz);if(n<dist){best={x:nx,z:nz,yaw};dist=n;}}
+ }
+ return best??grid;
+}
+export function movablePiece(state,id){const s=state.modular,p=s?.pieces.find(q=>q.id===id);return p&&!s.pieces.some(q=>q.support===id)&&!Object.values(p.stock??{}).some(n=>n>0)&&!state.extraPens?.some(q=>q.modularIds?.includes(id))?p:null;}
+export function moveCandidate(state,id,x,z,yaw,ground,stack=false){
+ const p=movablePiece(state,id);if(!p)return null;
+ // Existing save validation requires supports to precede the dependent in array order.
+ const i=state.modular.pieces.findIndex(q=>q.id===id),prior=state.modular.pieces.slice(0,i);
+ const c=candidate({...state.modular,pieces:prior},p.kind,x,z,yaw,ground,stack);
+ return c?{...p,x:c.x,y:c.y,z:c.z,yaw:c.yaw,support:c.support}:null;
+}
+export function moveModular(state,p){const s=state.modular,old=movablePiece(state,p?.id);if(!old||old.kind!==p.kind||!validModular(s))return null;
+ const next={...old,x:p.x,y:p.y,z:p.z,yaw:p.yaw,support:p.support};
+ const modular={...s,pieces:s.pieces.map(q=>q.id===old.id?next:q)};
+ return validModular(modular)?{...state,modular}:null;
+}
+export function copyStyle(p){return p?{kind:p.kind,yaw:p.yaw,color:p.color??null}:null;}
+export function filterParts(query,group,favorites,material='all',purpose='all'){
+ return searchParts(query,group,favorites).filter(([id,d])=>(material==='all'||(material==='wood'?d.cost[0]>0:d.cost[1]>0))&&(purpose==='all'||(purpose==='walk'?!!d.walk:purpose==='interactive'?['door','chest','warehouseSign','trough'].includes(id):purpose==='structural'?!['door','chest','warehouseSign','trough','bench','table','planter'].includes(id)&&!d.walk:false)));
+}

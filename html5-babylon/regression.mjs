@@ -685,6 +685,11 @@ try{const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:
    await slotPage.evaluate(p=>{const q=cvQA;q.build.x=p.x;q.build.z=p.z;q.refreshBuild();},foundation.p);
    await slotPage.locator('#build-confirm').click();
    const stacked=await slotPage.evaluate(()=>{const q=cvQA,p=q.modularPieces.at(-1),prev=q.modularPerf.previewChecks;for(let i=0;i<120;i++)q.refreshBuild();return {p,checks:q.modularPerf.previewChecks-prev,mesh:q.modularMeshes.has(p.id),wood:q.wheatState.nature.wood};});assert(stacked.mesh&&stacked.p.support===foundation.p.id&&Math.abs(stacked.p.y-foundation.p.y-.22)<1e-6&&stacked.wood===18&&stacked.checks<=1,JSON.stringify(stacked));
+   await slotPage.locator('#modular-snap').click();assert.equal(await slotPage.locator('#modular-snap').textContent(),'Encaixe: Grade 25 cm');await slotPage.locator('#modular-snap').click();assert.equal(await slotPage.locator('#modular-snap').textContent(),'Encaixe: Inteligente');
+   await slotPage.evaluate(p=>{cvQA.build.x=p.x;cvQA.build.z=p.z;cvQA.refreshBuild();},foundation.p);
+   await slotPage.locator('#modular-move').click();assert.equal(await slotPage.locator('#modular-move').textContent(),'Cancelar movimento');
+   await slotPage.evaluate(p=>{cvQA.build.x=p.x+.35;cvQA.build.z=p.z;cvQA.refreshBuild();},foundation.p);
+   await slotPage.locator('#build-confirm').click();const moved=await slotPage.evaluate(()=>({p:cvQA.modularPieces.at(-1),wood:cvQA.wheatState.nature.wood,mesh:cvQA.modularMeshes.get(cvQA.modularPieces.at(-1).id).position.x}));assert.equal(moved.p.id,stacked.p.id);assert.equal(moved.wood,18);assert(Math.abs(moved.p.x-foundation.p.x-.35)<1e-6&&Math.abs(moved.mesh-moved.p.x)<1e-6);
    await slotPage.screenshot({path:'qa/construcao-modular-ui.png'});await slotPage.locator('#build-close').click();
    console.log('PASS modular UI, material debit, real meshes, stacked support and cached preview',JSON.stringify({foundation,stacked}));
 
