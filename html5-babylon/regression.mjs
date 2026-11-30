@@ -658,4 +658,25 @@ try{const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:
  assert.deepEqual(mobileErrors,[]);
  fs.writeFileSync('qa/perfis-android.json',JSON.stringify({profiles,desktopMovement:moved,touchMovement:touchMoved,touchEntry},null,2));console.log('PASS emulated mobile profiles and touch',JSON.stringify({profiles,touchMoved}));
  await mobile.close();console.log('PASS geometry, initialization, camera, river and bridge logic; visual approval pending');
+
+ // New game through real UI: navigate, boot a fresh scene, then recover the outgoing world.
+ const slotPage=await browser.newPage({viewport:{width:960,height:540},hasTouch:true});
+ try{
+   await slotPage.goto('http://127.0.0.1:4173/');
+   await slotPage.waitForFunction(()=>window.cvQA?.ready,{},{timeout:120000});
+   await slotPage.evaluate(()=>{const q=cvQA;q.wheatState.progress.xp=231;localStorage.setItem('cv.wheat.v1',JSON.stringify(q.wheatState));});
+   await slotPage.locator('#title-new').click();
+   await slotPage.locator('[data-slot="2"]').click();
+   await Promise.all([slotPage.waitForEvent('load',{timeout:120000}),slotPage.locator('#restart-accept').click()]);
+   await slotPage.waitForFunction(()=>window.cvQA?.ready&&cvQA.renderHealth.frames>0,{},{timeout:120000});
+   const fresh=await slotPage.evaluate(()=>({xp:cvQA.wheatState.progress.xp,slot:JSON.parse(localStorage.getItem('cv.worldSlots.v1')).active,lost:cvQA.renderHealth.contextLost,error:cvQA.renderHealth.error,meshes:cvQA.scene.meshes.length}));
+   assert(fresh.xp===0&&fresh.slot===2&&!fresh.lost&&!fresh.error&&fresh.meshes>0,JSON.stringify(fresh));
+   await slotPage.locator('#title-continue').click();await slotPage.screenshot({path:'qa/new-world-slot.png'});
+   await slotPage.reload();await slotPage.waitForFunction(()=>window.cvQA?.ready&&cvQA.renderHealth.frames>0,{},{timeout:120000});
+   await slotPage.locator('#title-new').click();await slotPage.locator('[data-slot="1"]').click();
+   await Promise.all([slotPage.waitForEvent('load',{timeout:120000}),slotPage.locator('#restart-accept').click()]);
+   await slotPage.waitForFunction(()=>window.cvQA?.ready&&cvQA.renderHealth.frames>0,{},{timeout:120000});
+   const restored=await slotPage.evaluate(()=>({xp:cvQA.wheatState.progress.xp,slot:JSON.parse(localStorage.getItem('cv.worldSlots.v1')).active,lost:cvQA.renderHealth.contextLost}));
+   assert(restored.xp===231&&restored.slot===1&&!restored.lost,JSON.stringify(restored));console.log('PASS new world actual navigation, fresh XP, rendered scene and original world restore',JSON.stringify({fresh,restored}));
+ }finally{await slotPage.close();}
 }finally{await browser.close()}
