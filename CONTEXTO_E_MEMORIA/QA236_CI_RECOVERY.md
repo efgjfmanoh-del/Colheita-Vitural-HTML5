@@ -1,0 +1,3 @@
+# QA236 — recuperação de CI
+
+Run 46401266265, tentativa 1, job 141788451213, npm run build: AssertionError construction-catalog-close missing before game.js. Causa determinística: o novo diálogo era gerado por JavaScript, mas o contrato de inicialização exige elementos de onclick estáticos antes de game.js. Movido o diálogo completo para index.html, mantendo uma única instância, handlers e estilo. Reproduzida a verificação de IDs e unicidade no código corrigido; ampliado o teste estático. Não repetir o SHA falho. Novo commit e regressão completa, assinatura e publicação ainda pendentes. QA235 permanece publicada; sem mudanças em saves, pacote ou assinatura.
