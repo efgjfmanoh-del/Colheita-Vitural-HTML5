@@ -1,0 +1,3 @@
+# QA 230 — recuperação CI 30/11/2026
+
+Run 46378502119: infraestrutura, build/check e APK assinado aprovados; regressão 141712375053 falhou na linha 364, 715 moedas reais vs 675 esperadas. Duas cadeias de missão de venda concluídas geraram 40 moedas extras legítimas. O teste anterior assumia apenas a diferença líquida comercial de 15 moedas. Corrigido oráculo para calcular recompensas de objetivos ativos anteriores à venda, exigir valor exato, saldo persistido, contador de missões e nenhuma recompensa pendente. Acrescentado teste transacional de duas recompensas simultâneas e falha de gravação. Sem alteração da assinatura, pacote, gate ou versão; novo SHA requer CI completo. Validação física pendente.
