@@ -673,7 +673,23 @@ try{const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:
    const fresh=await slotPage.evaluate(()=>({dormAbsent:!cvQA.workerDorm,lockedField:!cvQA.landBuildAllowed(cvQA.farmSectors.find(f=>f.id==='milho').plots[0].x,cvQA.farmSectors.find(f=>f.id==='milho').plots[0].z),career:cvQA.wheatState.progress.career,coins:cvQA.wheatState.coins,xp:cvQA.wheatState.progress.xp,slot:JSON.parse(localStorage.getItem('cv.worldSlots.v1')).active,lost:cvQA.renderHealth.contextLost,error:cvQA.renderHealth.error,meshes:cvQA.scene.meshes.length}));
    assert(fresh.dormAbsent&&fresh.lockedField&&fresh.career.starter&&fresh.career.dorm===0&&fresh.coins===100&&fresh.xp===0&&fresh.slot===2&&!fresh.lost&&!fresh.error&&fresh.meshes>0,JSON.stringify(fresh));
    await slotPage.locator('#title-continue').click();await slotPage.screenshot({path:'qa/new-world-slot.png'});
+   // Exercise the actual construction menu and confirmation, not a direct save write.
+   await slotPage.evaluate(()=>{const q=cvQA;q.wheatState.nature.wood=20;q.wheatState.nature.stone=20;if(!q.openBuild())throw Error('construction menu unavailable');});
+   await slotPage.locator('#modular-open').click();
+   const findSite=async()=>slotPage.evaluate(()=>{const q=cvQA,a=q.avatar.position;for(let radius=2;radius<=7;radius+=.5)for(let i=0;i<24;i++){q.build.x=a.x+radius*Math.cos(i*Math.PI/12);q.build.z=a.z+radius*Math.sin(i*Math.PI/12);if(q.currentModular()){q.refreshBuild();return {x:q.build.x,z:q.build.z};}}throw Error('No valid modular placement near player');});
+   await findSite();await slotPage.locator('#build-confirm').click();
+   const foundation=await slotPage.evaluate(()=>{const q=cvQA,p=q.modularPieces.at(-1);return {p,mesh:q.modularMeshes.has(p.id),stone:q.wheatState.nature.stone};});assert(foundation.mesh&&foundation.p.kind==='foundation'&&foundation.stone===18);
+   await slotPage.locator('#modular-groups button').filter({hasText:'Estrutura'}).click();
+   await slotPage.locator('#modular-parts button').filter({hasText:'Coluna de madeira'}).click();
+   await slotPage.locator('#modular-catalog button').filter({hasText:'Altura: solo'}).click();
+   await slotPage.evaluate(p=>{const q=cvQA;q.build.x=p.x;q.build.z=p.z;q.refreshBuild();},foundation.p);
+   await slotPage.locator('#build-confirm').click();
+   const stacked=await slotPage.evaluate(()=>{const q=cvQA,p=q.modularPieces.at(-1),prev=q.modularPerf.previewChecks;for(let i=0;i<120;i++)q.refreshBuild();return {p,checks:q.modularPerf.previewChecks-prev,mesh:q.modularMeshes.has(p.id),wood:q.wheatState.nature.wood};});assert(stacked.mesh&&stacked.p.support===foundation.p.id&&Math.abs(stacked.p.y-foundation.p.y-.22)<1e-6&&stacked.wood===18&&stacked.checks<=1,JSON.stringify(stacked));
+   await slotPage.screenshot({path:'qa/construcao-modular-ui.png'});await slotPage.locator('#build-close').click();
+   console.log('PASS modular UI, material debit, real meshes, stacked support and cached preview',JSON.stringify({foundation,stacked}));
+
    await slotPage.reload();await slotPage.waitForFunction(()=>window.cvQA?.ready&&cvQA.renderHealth.frames>0,{},{timeout:120000});
+   const restoredParts=await slotPage.evaluate(()=>({pieces:cvQA.modularPieces,meshes:cvQA.modularMeshes.size}));assert(restoredParts.pieces.length===2&&restoredParts.meshes===2&&restoredParts.pieces[1].support===restoredParts.pieces[0].id,JSON.stringify(restoredParts));console.log('PASS modular world reload and persisted support',JSON.stringify(restoredParts));
    await slotPage.locator('#title-new').click();await slotPage.locator('[data-slot="1"]').click();
    await Promise.all([slotPage.waitForEvent('load',{timeout:120000}),slotPage.locator('#restart-accept').click()]);
    await slotPage.waitForFunction(()=>window.cvQA?.ready&&cvQA.renderHealth.frames>0,{},{timeout:120000});
