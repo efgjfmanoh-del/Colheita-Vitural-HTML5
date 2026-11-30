@@ -9,3 +9,7 @@ test('terrain optional migration, local brush falloff and bounded height',()=>{c
 
 import {rememberRoadChange,changeRoadHistory} from './src/road-editor.js';
 test('undo and redo use only the edit cost, preserve unrelated changes and survive reload',()=>{const s={nature:{stone:20,wood:3},coins:12};let n=rememberRoadChange(s,addRoadPath(s,[[0,0],[3,0]],'stone',2.5));assert(validRoads(n.roadEdits));assert.equal(n.nature.stone,11);n=JSON.parse(JSON.stringify(n));n.coins=42;n.nature.wood=5;n=changeRoadHistory(n,'undo');assert.equal(n.nature.stone,20);assert.equal(n.coins,42);assert.equal(n.nature.wood,5);assert.equal(n.roadEdits.paths.length,0);assert.equal(changeRoadHistory(n,'undo'),null);n=changeRoadHistory(n,'redo');assert.equal(n.nature.stone,11);assert.equal(n.roadEdits.paths.length,1);assert(validRoads(n.roadEdits));});
+
+import {snapRoadPoint} from './src/road-editor.js';
+test('straight gesture compacts redundant points while keeping corners and segment limits',()=>{let p=[[0,0]];for(let x=1;x<=7;x++)p=extendDraft(p,[x,0]);assert.deepEqual(p,[[0,0],[7,0]]);p=extendDraft(p,[7,2]);assert.deepEqual(p,[[0,0],[7,0],[7,2]]);assert.deepEqual(extendDraft([[0,0],[8,0]],[9,0]),[[0,0],[8,0],[9,0]]);});
+test('endpoint snap connects precisely to nearest centerline without moving distant points',()=>{const roads=[{curve:[{x:0,z:0},{x:5,z:0}]}];assert.deepEqual(snapRoadPoint([2,.4],roads),[2,0]);assert.deepEqual(snapRoadPoint([5.2,.1],roads),[5,0]);assert.deepEqual(snapRoadPoint([2,1],roads),[2,1]);});
