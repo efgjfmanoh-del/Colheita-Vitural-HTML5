@@ -46,13 +46,15 @@ final class BlackBox {
         try(FileOutputStream out=new FileOutputStream(active,true)){out.write(bytes);if(sync)out.getFD().sync();}
     }
     void rendererGone(boolean crash,int priority){try{JSONObject j=new JSONObject();j.put("didCrash",crash);j.put("priorityAtExit",priority);write("renderer-gone",j,true);}catch(Exception ignored){}}
+    private static String sampleKey(JSONObject data){JSONObject trail=data.optJSONObject("trail");return (trail==null?"legacy":trail.optString("session"))+":"+data.optString("at")+":"+data.optString("monotonicMs");}
     void export(android.content.ContentResolver resolver,android.net.Uri uri,String fallback,String format,java.util.function.Consumer<String> complete){
         try{io.execute(()->{try{
             ByteArrayOutputStream snapshot=new ByteArrayOutputStream();
             synchronized(this){for(File f:new File[]{previous,active})if(f.isFile())try(InputStream in=new FileInputStream(f)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)snapshot.write(b,0,n);}}
             // Independent JS history: protects recent markers even if the native recorder dropped samples.
+            java.util.HashSet<String> seen=new java.util.HashSet<>();for(String line:snapshot.toString("UTF-8").split("\\n")){try{JSONObject row=new JSONObject(line),data=row.optJSONObject("data");if(data!=null&&"web-sample".equals(row.optString("type")))seen.add(sampleKey(data));}catch(Exception ignored){}}
             if(fallback!=null&&!fallback.isEmpty()&&fallback.length()<=262144){
-                for(String line:fallback.split("\\n")){if(line.isEmpty())continue;JSONObject row=new JSONObject(line);if("web-fallback".equals(row.optString("type"))&&row.optJSONObject("data")!=null)snapshot.write((row.toString()+"\n").getBytes(StandardCharsets.UTF_8));}
+                for(String line:fallback.split("\\n")){if(line.isEmpty())continue;JSONObject row=new JSONObject(line);if("web-fallback".equals(row.optString("type"))&&row.optJSONObject("data")!=null&&seen.add(sampleKey(row.optJSONObject("data"))))snapshot.write((row.toString()+"\n").getBytes(StandardCharsets.UTF_8));}
             }
             if(snapshot.size()==0)throw new IOException("Nenhum registro disponível");
             byte[] bytes=snapshot.toByteArray();if("json".equals(format)){org.json.JSONArray rows=new org.json.JSONArray();for(String line:new String(bytes,StandardCharsets.UTF_8).split("\\n")){if(line.isEmpty())continue;try{rows.put(new JSONObject(line));}catch(Exception ignored){}}JSONObject report=new JSONObject();report.put("schema",2);report.put("title","EFG Black Box Game");report.put("records",rows);bytes=report.toString().getBytes(StandardCharsets.UTF_8);}

@@ -10,7 +10,7 @@ export function clean(value,depth=0){
  if(value===null||value===undefined)return null;
  if(typeof value==='number')return number(value);
  if(typeof value==='boolean')return value;
- if(typeof value==='string')return clip(value,depth===0?160:240);
+ if(typeof value==='string')return clip(value,depth===0?160:480);
  if(depth>=5)return null;
  if(Array.isArray(value))return value.slice(0,100).map(v=>clean(v,depth+1));
  if(typeof value==='object'){const out={};for(const k of Object.keys(value).slice(0,100))if(allow.has(k))out[k]=clean(value[k],depth+1);return out;}return null;
@@ -37,7 +37,7 @@ export function createGameTrail({clock=()=>performance.now(),wall=()=>Date.now()
   const size=JSON.stringify(row).length;if(size>16000){row.data={truncated:true};}
   const n=JSON.stringify(row).length;events.push(row);pending.push(row);bytes+=n;
   while(events.length>limit||bytes>byteLimit){const removed=events.shift();bytes-=JSON.stringify(removed).length;dropped++;}
-  if(pending.length>limit)pending.splice(0,pending.length-limit);
+  if(pending.length>limit){const excess=pending.length-limit;pending.splice(0,excess);dropped+=excess;}
   return row;
  }catch{return null;}}
  function drain(max=17000){const list=[];let size=0;while(pending.length){const row=pending[0],n=JSON.stringify(row).length;if(n+size>max){if(!list.length){pending.shift();dropped++;continue;}break;}pending.shift();list.push(row);size+=n;}lastDrain=clock();return {schema:2,session,level,events:list,dropped,seq,pending:pending.length};}
@@ -48,11 +48,34 @@ export function createGameTrail({clock=()=>performance.now(),wall=()=>Date.now()
 }
 export function captureUI(doc,trail){
  const control=target=>target?.closest?.('button,select,input,summary,[role=button],canvas,#joystick');
- const identity=el=>clip(el.id||el.dataset?.action||el.dataset?.trade||el.dataset?.transfer||el.dataset?.appearance||el.dataset?.slot||el.getAttribute('aria-label')||el.tagName,100);
+ const identity=el=>clip(el.id||el.dataset?.action||el.dataset?.trade||el.dataset?.transfer||el.dataset?.appearance||el.dataset?.slot||(el.tagName+':'+Array.from(el.parentElement?.children??[]).indexOf(el)+':'+fingerprint(el.textContent??'')),100);
  const context=el=>({control:identity(el),panel:el.closest('dialog,[id$="-panel"],[id$="-menu"]')?.id??null,disabled:!!el.disabled});
- const touch=e=>{const el=control(e.target);if(!el)return;trail.event('ui-'+e.type,{...context(el),gesture:e.pointerType??'keyboard',pointer:e.pointerId??null,x:number(e.clientX/Math.max(1,doc.defaultView.innerWidth)),z:number(e.clientY/Math.max(1,doc.defaultView.innerHeight))},{deep:e.type!=='click',throttle:e.type==='click'?0:30});};
+ const touch=e=>{const el=control(e.target);if(!el)return;trail.event('ui-'+e.type,{...context(el),gesture:e.pointerType??'keyboard',pointer:e.pointerId??null,x:number(e.clientX/Math.max(1,doc.defaultView.innerWidth)),z:number(e.clientY/Math.max(1,doc.defaultView.innerHeight))},{deep:e.type==='pointercancel',throttle:e.type==='click'?0:30,throttleKey:e.type+':'+(e.pointerId??'mouse')});};
  for(const name of ['pointerdown','pointerup','pointercancel','click'])doc.addEventListener(name,touch,true);
  doc.addEventListener('change',e=>{const el=control(e.target);if(!el)return;const safe=el.tagName==='SELECT'||['range','number','checkbox','radio'].includes(el.type);trail.event('ui-change',{...context(el),value:safe?clip(el.value,80):null,checked:!!el.checked});},true);
  doc.addEventListener('scroll',e=>{const el=e.target;if(el?.id)trail.event('ui-scroll',{control:clip(el.id),x:number(el.scrollLeft),z:number(el.scrollTop)},{deep:true,throttle:250,throttleKey:'scroll:'+el.id});},true);
  doc.addEventListener('close',e=>trail.event('ui-close',{panel:e.target?.id??null}),true);
+}
+
+// Keep native samples below the bridge's 64 KiB UTF-8 limit. The full recent trail remains in memory.
+export function boundReport(report,maxBytes=60000){
+ const size=()=>new TextEncoder().encode(JSON.stringify(report)).length;
+ if(size()<=maxBytes)return report;
+ report.state.truncated=true;
+ const world=report.state.world;
+ if(world)for(const k of ['plots','pieces','roads','workers','animals','missions','pens','installations','stocks']){if(Array.isArray(world[k])){world[k]=world[k].slice(0,12);world.truncated=true;}}
+ if(Array.isArray(report.state.actors))report.state.actors=report.state.actors.slice(0,16);
+ if(size()<=maxBytes)return report;
+ if(report.state.marker?.preceding)report.state.marker.preceding=report.state.marker.preceding.slice(-30);
+ if(report.trail?.events)while(report.trail.events.length>1&&size()>maxBytes){report.trail.events.shift();report.trail.dropped++;}
+ if(size()>maxBytes&&report.state.world)report.state.world={schema:world.schema,coins:world.coins,xp:world.xp,counts:world.counts,truncated:true};
+ if(size()>maxBytes)report.events=report.events.slice(-8);
+ return report;
+}
+export function scalarProjection(s){
+ const flat={};for(const k of ['schema','coins','xp','seeds','grain','compost','treatments','fish'])flat[k]=s[k]??null;
+ for(const k of Object.keys(s.nature??{}))flat['nature:'+k]=s.nature[k];
+ for(const k of Object.keys(s.counts??{}))flat['count:'+k]=s.counts[k];
+ for(const row of s.stocks??[])for(const k of ['seeds','grain'])flat['stock:'+row.id+':'+k]=row[k]??null;
+ return flat;
 }
